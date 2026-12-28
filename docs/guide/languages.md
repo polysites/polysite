@@ -29,7 +29,7 @@ A language can be written and checked before anyone can see it. On **Site langua
 
 ## Machine translation
 
-If your administrator has set up a translation service and switched **Machine translation helper** on for the site, pages and posts get a **Translate** button: choose the language, press it, and the text of that page is translated from the default language and saved as a **draft**. What you already translated is never overwritten. The language is marked (`fr*`) as machine-translated, and **the page cannot be published until you have read it and chosen "Mark fr as reviewed"**. Only the text of that one page is sent to the service. Setting it up (provider, key) is in the plugin's README; privacy notes are in the privacy guide.
+If your administrator has set up a translation service and switched **Machine translation helper** on for the site, pages, posts and events get a **Translate** button: choose the language, press it, and the text of that page is translated from the default language and saved as a **draft**. What you already translated is never overwritten. The language is marked (`fr*`) as machine-translated, and **the page cannot be published until you have read it and chosen "Mark fr as reviewed"**. Only the text of that one page is sent to the service. Setting it up (provider, key) is in the plugin's README; privacy notes are in the privacy guide.
 
 ## Right-to-left languages
 

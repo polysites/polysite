@@ -56,6 +56,13 @@ if MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" -v "$SMOKE_
     echo "$svc: unprivileged and healthy."
   done
 
+  # An upgrade keeps the volume that holds the previous build's scripts and styles; the new container must put its own there.
+  compose exec -T web sh -c 'cd .output/public/_nuxt && rm -f ./*.js ./*.css && echo "{\"id\":\"previous-build\"}" > builds/latest.json'
+  compose restart web >/dev/null 2>&1
+  wait_healthy web
+  MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" -v "$SMOKE_DIR:/smoke:ro" \
+    -e BASE=http://caddy:8080 node:22 node /smoke/assets.mjs || { echo "The upgraded-files check FAILED."; exit 1; }
+
   # The checks that are also run by hand against a dev stack (drafts and publishing, translatable content), now on every run:
   # they exercise Payload's own behaviour (versions, drafts, locales, access), which is what a Payload update can change.
   E2E_DIR=$(cd "$WORK/tests/e2e" && (pwd -W 2>/dev/null || pwd))

@@ -91,6 +91,18 @@ sh deploy/deploy.sh 0.2.0 --dry-run     # optional: see the plan and the migrati
 sh deploy/deploy.sh 0.2.0 --url https://admin.example.org/api/health
 ```
 
+::: warning Upgrading to 0.1.0-beta.5
+Up to and including 0.1.0-beta.5, an upgraded site keeps the previous version's scripts and styles, so its pages load without styling. New
+installs are not affected, and later versions fix it by themselves. Right after upgrading **to** 0.1.0-beta.5, run this once (it only adds
+files; find the volume's name with `docker volume ls`):
+
+```bash
+docker run --rm -v <project>_static-content:/s ghcr.io/polysites/polysite-web:v0.1.0-beta.5 cp -R /app/.output/public/. /s/
+```
+
+If you build your own web image, use its name instead.
+:::
+
 Read the version's entry in `CHANGELOG.md` first, especially "Upgrade notes". The script then does, in this order:
 
 1. **Pre-flight.** Docker and Compose are there; the compose file is valid for this version; there is disk space (2 GB by default,

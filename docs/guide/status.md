@@ -16,9 +16,9 @@ notifications have unit tests only. The security review's fixes have a regressio
 
 - The **webhooks** and **WordPress import** plugins have unit tests and their own end-to-end
   scripts, but are not yet part of the full plugin run (`tests/e2e/run-with-plugins.sh`).
-- The release and deploy scripts (`deploy/deploy.sh` and the release workflow) are new and have not yet been used
-  for a real release or deploy; [Releases and versions](/guide/releasing) and [Deploying](/guide/deploying)
-  describe them. Treat the first real release and deploy as their test.
+- The release workflow has published the beta releases ([Releases and versions](/guide/releasing)). The deploy script
+  (`deploy/deploy.sh`) has automated tests but has not yet been used on a real production server; treat your first
+  [deploy](/guide/deploying) as its test.
 - The `polysite` command-line tool (aliases `polysites` and `poly`) is an early preview in a separate
   repository, published on npm as `@polysite/cli`. It has been run against real stacks on Linux (install,
   backup and restore, an upgrade between two releases, plugins, off-site backups, HTTPS) but not yet on a
@@ -30,6 +30,7 @@ notifications have unit tests only. The security review's fixes have a regressio
 - A multi-step approval workflow. A draft can be marked *ready for review*, but nothing makes
   anyone's approval required before it is published beyond the publish permission.
 - The layout of a page differing between languages.
+- A news feed (RSS) for events; posts have one.
 
 The current, detailed list is kept in the
 [architecture guide](/architecture#not-yet-built-by-design-per-the-rollout-plan).

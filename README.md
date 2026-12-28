@@ -78,7 +78,7 @@ access control.
 - **Docker** with Compose v2 (Docker Desktop on Windows and macOS; Docker Engine with the Compose plugin on Linux) and **Git**.
   Nothing else is installed on your machine: all Node.js work happens in containers.
 - About **5 GB of free disk** for the images and a few GB of memory for Docker.
-  Tested versions (Node 24, PostgreSQL 16, Redis 7, Compose v2, browsers) are in [Requirements](docs/guide/requirements.md).
+  Tested versions (Node 26, PostgreSQL 16, Redis 7, Compose v2, browsers) are in [Requirements](docs/guide/requirements.md).
 - Polysite sends **no telemetry** (the images switch off the Next.js and Nuxt usage reporting, and the admin and error pages load nothing from other sites).
   See [Requirements](docs/guide/requirements.md#telemetry).
 - These **ports free** on your machine: **80** and **443** (the proxy), **3000** (the site) and **3001** (the CMS), both used by

@@ -7,7 +7,7 @@ and under one minute with cached layers (see [how long it takes](#how-long-it-ta
 
 - **Docker** with Compose v2 (Docker Desktop on Windows and macOS; Docker Engine with the Compose plugin on Linux) and **Git**.
   Nothing else is installed on your machine: all Node.js work happens inside containers.
-- About **5 GB of free disk** for the images, and a few GB of memory for Docker. The tested versions of everything else (Node 24, PostgreSQL 16, Redis 7, browsers) are on the [Requirements](/guide/requirements) page.
+- About **5 GB of free disk** for the images, and a few GB of memory for Docker. The tested versions of everything else (Node 26, PostgreSQL 16, Redis 7, browsers) are on the [Requirements](/guide/requirements) page.
 - These **ports free**: **80** and **443** (the proxy), **3000** (the site) and **3001** (the CMS), both only for the hot-reload
   dev loop, and **5432** (Postgres, reachable from this machine only). If one is taken, see
   [If a port is taken](#if-a-port-is-taken).

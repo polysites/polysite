@@ -58,10 +58,14 @@ LABEL org.opencontainers.image.title="polysite-web"       org.opencontainers.ima
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=build /repo/apps/web/.output ./.output
 RUN chown -R node:node .output/public
+# .output/public is a volume shared with Caddy, and Docker fills a volume from the image only when it is new. So the built files are
+# kept a second time, and copied in whenever this image is not the one that filled the volume. Without that an upgraded site asks
+# for scripts and styles that are not there (Known Issue #81). Nothing is deleted: open tabs and a rollback still find their files.
+RUN cp -a .output/public built-public
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3   CMD wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1
-CMD ["node", ".output/server/index.mjs"]
+CMD ["sh", "-c", "b=_nuxt/builds/latest.json; cmp -s built-public/$b .output/public/$b || cp -R built-public/. .output/public/ || echo 'WARNING: could not refresh .output/public; after an upgrade the site may miss scripts and styles' >&2; exec node .output/server/index.mjs"]
 
 # Local iteration only (docker-compose.dev.yml). No `npm run build` -- runs
 # `nuxt dev` against source (and the theme layer) bind-mounted in at runtime,

@@ -8,10 +8,19 @@ Polysite is pre-1.0: **a minor release (0.x.0) may change things that affect an 
 entry says so under "Upgrade notes". See `docs/guide/releasing.md` for what counts as the public surface and how a
 release is cut. The version of the core is the single line in `VERSION`.
 
-Nothing has been released yet. The history in git begins on 2026-10-08 with one commit that holds the product as
+The history in git begins on 2026-10-08 with one commit that holds the product as
 it stood on that day, so the first entry below is written from the product's documentation and the commits after it.
 
 ## [Unreleased]
+
+### Fixed
+
+- **Scripts and styles after an upgrade.** The web container now puts its own scripts and styles in the volume it shares with Caddy. Before, an upgraded site kept the previous version's files and its pages loaded without styling. New installs were never affected.
+- **WordPress import stuck on "analysing".** Now and then a dry run finished but its status never changed, so the import could not go on. Fixed in the plugins repository.
+
+### Upgrade notes
+
+- Already on 0.1.0-beta.5 or older with missing styling, or staying on it? Run the one command under "Upgrading" in the deploying guide.
 
 ## [0.1.0-beta.5] - 2026-12-28
 

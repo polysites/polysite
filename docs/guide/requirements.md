@@ -8,7 +8,7 @@ scripts) or a hand check by the maintainers; where something has not been tested
 | What | Version | Where it comes from | Notes |
 | --- | --- | --- | --- |
 | Docker Compose | v2 (`docker compose`) | Docker Desktop, or Docker Engine with the Compose plugin | Compose v1 (`docker-compose`) is not supported. The test scripts use `!reset` and `!override`, which need Compose 2.24 or newer, so use at least that. Tested with Docker Engine 28 and Compose 2.38 (Docker Desktop on Windows 11) and with the Docker that GitHub's `ubuntu-latest` runners carry |
-| Node.js | 24 (LTS) | Inside the images (`node:24-alpine`) | You never install it: everything runs in containers. Only a no-containers install (see the bare-metal guide) needs your own Node, and then it must be 24 (the public site's framework needs 22.19 or newer, or 24.11 or newer) |
+| Node.js | 26 | Inside the images (`node:26-alpine`) | You never install it: everything runs in containers. Only a no-containers install (see the bare-metal guide) needs your own Node: 24 is what that guide was tested with (the public site's framework needs 22.19 or newer, or 24.11 or newer) |
 | PostgreSQL | 16 | `postgres:16-alpine` in the local stack; a managed 16 in production | Another major version is untested. The backup tool's client must match the server's major version: set `POSTGRES_MAJOR` (default 16) and rebuild the backup image |
 | Redis | 7 | `redis:7-alpine` | Provisioned, but nothing reads or writes it yet. Pin the version on purpose: later Redis releases changed licence |
 | Caddy | 2 | `caddy:2-alpine` | Any other reverse proxy works if it does what the Caddyfile does; see the proxy guide |
