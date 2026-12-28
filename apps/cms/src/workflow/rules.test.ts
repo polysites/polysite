@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { capabilityNeeded, changesLiveSite, clearsReview, isDraftRequest, slugToRedirectFrom } from "./rules";
+import { capabilityNeeded, changesLiveSite, clearsReview, isDraftRequest, savesDraft, slugToRedirectFrom } from "./rules";
+import { recordDraftFlag } from "./hooks";
 
 describe("which capability a save needs", () => {
   it("needs nothing beyond editing for a draft save, whatever is live", () => {
@@ -25,6 +26,29 @@ describe("which capability a save needs", () => {
     expect(capabilityNeeded({ isDraftSave: false, requestedStatus: "draft", liveStatus: "draft" })).toBeNull();
     expect(capabilityNeeded({ isDraftSave: false, requestedStatus: "draft", liveStatus: undefined })).toBeNull();
     expect(capabilityNeeded({ isDraftSave: false, requestedStatus: undefined, liveStatus: undefined })).toBeNull();
+  });
+});
+
+describe("whether Payload saves a draft", () => {
+  it("is what the operation was asked, except that an update saying published publishes", () => {
+    expect(savesDraft("update", { draft: true, data: { title: "x" } })).toBe(true);
+    expect(savesDraft("update", { draft: true, data: { _status: "draft" } })).toBe(true);
+    expect(savesDraft("update", { draft: true, data: { _status: "published" } })).toBe(false);
+    for (const data of [{ _status: "draft" }, { _status: "published" }, {}, undefined]) expect(savesDraft("update", { draft: false, data })).toBe(false);
+    expect(savesDraft("create", { draft: true, data: { _status: "published" } })).toBe(true);
+    expect(savesDraft("restoreVersion", { draft: true })).toBe(true);
+    expect(savesDraft("restoreVersion", {})).toBe(false);
+  });
+
+  it("is recorded on the request for a write, whatever the address said, and left alone for a read", async () => {
+    const run = async (operation: string, args: object) => {
+      const req = { query: { draft: "true", depth: "1" } };
+      await recordDraftFlag({ args, operation, req } as never);
+      return req.query;
+    };
+    expect(await run("update", { draft: false, data: { _status: "draft" } })).toEqual({ draft: undefined, depth: "1" });
+    expect(await run("update", { draft: true, data: {} })).toEqual({ draft: "true", depth: "1" });
+    expect(await run("read", {})).toEqual({ draft: "true", depth: "1" });
   });
 });
 

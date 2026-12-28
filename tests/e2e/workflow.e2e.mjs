@@ -91,7 +91,21 @@ try {
   ok("an ordinary save of a live page needs the publish permission", sneaky.status === 403, `${sneaky.status}`);
   const unpublishDenied = await api("PATCH", `/api/pages/${pageId}`, { token: editor, body: { _status: "draft" } });
   ok("and so does taking it down", unpublishDenied.status === 403, `${unpublishDenied.status}`);
+  const draftPublish = await api("PATCH", `/api/pages/${pageId}?draft=true`, { token: editor, body: { title: "Sneaky publish", _status: "published" } });
+  ok("a publish that also says draft=true needs the publish permission", draftPublish.status === 403, `${draftPublish.status}`);
+  const bulkPublish = await api("PATCH", `/api/pages?draft=true&where[id][equals]=${pageId}`, { token: editor, body: { title: "Sneaky bulk", _status: "published" } });
+  ok("and so does one that updates by a filter", (bulkPublish.json?.docs ?? []).length === 0, `${bulkPublish.status}`);
+  const graphql = (data) => api("POST", "/api/graphql?draft=true", { token: editor, body: { query: `mutation { updatePage(id: ${pageId}, draft: false, data: { ${data} }) { id } }` } });
+  const viaGraphql = [await graphql('title: "Sneaky GraphQL"'), await graphql("_status: draft"), await graphql("_status: published")];
+  ok("and GraphQL is held to the same rules, whatever its address says", viaGraphql.every((r) => r.json?.errors?.length > 0 && !r.json?.data?.updatePage), JSON.stringify(viaGraphql.map((r) => r.json)).slice(0, 300));
   ok("the live page is untouched by all of that", (await publicPage(slug))?.title === "Workflow test");
+
+  const history = await api("GET", `/api/pages/versions?where[parent][equals]=${pageId}&sort=createdAt&limit=20`, { token: editor });
+  const liveVersion = (history.json?.docs ?? []).find((v) => v.version._status === "published")?.id;
+  const restoreLive = await api("POST", `/api/pages/versions/${liveVersion}`, { token: editor });
+  ok("restoring a published version as the live page needs the publish permission", restoreLive.status === 403, `${restoreLive.status}`);
+  const restoreDraft = await api("POST", `/api/pages/versions/${liveVersion}?draft=true`, { token: editor });
+  ok("but anyone who can edit may restore it as a draft", restoreDraft.status === 200, `${restoreDraft.status} ${JSON.stringify(restoreDraft.json)?.slice(0, 160)}`);
 
   // --- publish the draft changes
   const publishEdit = await api("PATCH", `/api/pages/${pageId}`, { token: admin, body: { title: "Workflow test (edited)", _status: "published" } });

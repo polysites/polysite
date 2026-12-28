@@ -20,6 +20,7 @@ import { PrivacyRequests } from "./collections/PrivacyRequests";
 import { loadPermissionCache } from "./rbac/permissionCache";
 import { seedDefaultRoles } from "./rbac/seedRoles";
 import { buildKit, contentCollections, fromConfig, modulesPlugin, routableOf, routableSlugs } from "./plugins/contentTypes";
+import { draftFlagPlugin } from "./workflow/hooks";
 import { appliesEarly, discoverPlugins, isContentType } from "./plugins/discoverPlugins";
 import { loadPluginMigrations } from "./plugins/pluginMigrations";
 import { siteSettingsCollections, siteSettingsPlugin } from "./plugins/siteSettings";
@@ -218,6 +219,7 @@ export default buildConfig({
     // The role and site-module lists include the installed content-type plugins' modules, and Live Preview is
     // switched on for their addressable collections.
     modulesPlugin,
+    draftFlagPlugin,
     (config: Config): Config => ({
       ...config,
       admin: { ...config.admin, livePreview: { ...config.admin?.livePreview, collections: ["pages", ...routableSlugs(config, "livePreview")] as never } },

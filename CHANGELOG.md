@@ -22,6 +22,7 @@ it stood on that day, so the first entry below is written from the product's doc
 ### Fixed
 
 - **Right-to-left languages.** Pages in Arabic, Hebrew and the other right-to-left languages now turn around fully: the core, the starter theme, the ten example themes and the plugins' pages use logical CSS, and directional arrows are mirrored.
+- **Publish and unpublish permission** is now checked against what a save really does, for REST, GraphQL and MCP alike. Upgrade if you rely on roles that may edit but not publish.
 - Live Preview and the page preview link now open the language being edited (they always opened the default language).
 
 ### Upgrade notes

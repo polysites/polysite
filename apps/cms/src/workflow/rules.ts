@@ -4,20 +4,30 @@
 //   - a DRAFT SAVE ("Save draft"): the live version is untouched, so it needs nothing beyond permission to edit;
 //   - a PUBLISH ("Publish changes", or any ordinary save that leaves the document published): the live version changes;
 //   - an UNPUBLISH ("Unpublish"): the live version is taken down.
-// Payload tells a draft save from the other two by `?draft=true` on the request. What the live version currently is
-// has to be asked separately, because the document an editor opens may be a newer draft.
+// Payload tells a draft save from the other two by its `draft` argument, unless the save also says "published": then it
+// publishes. `recordDraftFlag` (hooks.ts) puts the outcome on `req.query.draft`. What the live version currently is has to be asked separately, because the document an editor opens may be a newer draft.
 
 export type Capability = "publish" | "unpublish";
 export type Status = "draft" | "published";
 
 export interface Save {
-  /** True for "Save draft": the request carried `draft=true`. */
+  /** True for "Save draft": Payload is saving a draft (see `savesDraft`). */
   isDraftSave: boolean;
   /** The `_status` in the request, when it has one. */
   requestedStatus: Status | undefined;
   /** What the live version is right now; `undefined` when the document does not exist yet. */
   liveStatus: Status | undefined;
 }
+
+/** The operations that write a document: Payload's own names for them. */
+export const isWrite = (operation: string): boolean => ["create", "update", "restoreVersion"].includes(operation);
+
+/**
+ * Whether Payload will save a draft, from the arguments the operation was really called with. The same test Payload makes: an update
+ * that says "published" publishes, even when it also asks for a draft; creating or restoring as a draft always gives a draft.
+ */
+export const savesDraft = (operation: string, args: { draft?: boolean; data?: unknown }): boolean =>
+  Boolean(args.draft) && !(operation === "update" && (args.data as { _status?: unknown } | undefined)?._status === "published");
 
 export const isDraftRequest = (query: unknown): boolean => {
   const value = (query as { draft?: unknown } | undefined)?.draft;

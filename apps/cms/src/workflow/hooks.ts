@@ -1,7 +1,7 @@
-import type { Access, CollectionBeforeChangeHook, PayloadRequest } from "payload";
+import type { Access, CollectionBeforeChangeHook, CollectionBeforeOperationHook, Config, PayloadRequest } from "payload";
 
 import { hasCapability } from "../access/roles";
-import { capabilityNeeded, clearsReview, isDraftRequest, type Status } from "./rules";
+import { capabilityNeeded, clearsReview, isDraftRequest, isWrite, savesDraft, type Status } from "./rules";
 
 // What the live version was when this save began. The `beforeChange` hook below records it on the request so the
 // `afterChange` hooks (cache refresh, redirect on a changed address) can tell a publish from a draft save without asking
@@ -18,6 +18,21 @@ const KEY = "polysiteLiveBefore";
 export const liveBefore = (req: PayloadRequest): LiveBefore | undefined => (req.context as Record<string, unknown>)[KEY] as LiveBefore | undefined;
 
 const forbidden = (message: string) => Object.assign(new Error(message), { status: 403, isPublic: true });
+
+// Every rule below, and the plugins, ask `req.query.draft` whether a save is a draft. The address of a request is not proof of
+// that (GraphQL and MCP take the draft flag elsewhere), so before each write it is set to what Payload is really going to do.
+export const recordDraftFlag: CollectionBeforeOperationHook = ({ args, operation, req }) => {
+  if (isWrite(operation)) req.query = { ...req.query, draft: savesDraft(operation, args as Parameters<typeof savesDraft>[1]) ? "true" : undefined };
+  return args;
+};
+
+/** Puts `recordDraftFlag` on every collection that has drafts, the plugins' included. Runs after the content-type plugins. */
+export const draftFlagPlugin = (config: Config): Config => ({
+  ...config,
+  collections: (config.collections ?? []).map((c) =>
+    typeof c.versions === "object" && c.versions.drafts ? { ...c, hooks: { ...c.hooks, beforeOperation: [...(c.hooks?.beforeOperation ?? []), recordDraftFlag] } } : c,
+  ),
+});
 
 // Records the live version and enforces publish and unpublish permission for one collection's role module.
 // A save with no signed-in user (a scheduled publish, first-run setup, a script) is the system acting and is not checked
@@ -61,7 +76,7 @@ export function publishAware(module: string, base: Access): Access {
     const allowed = await base(args);
     if (!allowed) return allowed;
     const requested = (args.data as { _status?: Status } | undefined)?._status;
-    if (requested === "published" && !isDraftRequest(args.req.query) && args.req.user && !hasCapability(args.req.user, module, "publish")) return false;
+    if (requested === "published" && args.req.user && !hasCapability(args.req.user, module, "publish")) return false;
     return allowed;
   };
 }
