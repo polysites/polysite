@@ -13,6 +13,8 @@ it stood on that day, so the first entry below is written from the product's doc
 
 ## [Unreleased]
 
+## [0.1.0-beta.6] - 2026-12-28
+
 ### Fixed
 
 - **Scripts and styles after an upgrade.** The web container now puts its own scripts and styles in the volume it shares with Caddy. Before, an upgraded site kept the previous version's files and its pages loaded without styling. New installs were never affected.
@@ -169,7 +171,8 @@ it stood on that day, so the first entry below is written from the product's doc
   cannot write to it. Once, before the first deploy of these images: `docker run --rm -v <project>_media-data:/m
   -v <project>_static-content:/s alpine chown -R 1000:1000 /m /s` (Known Issue 58).
 
-[Unreleased]: https://github.com/polysites/polysite/compare/v0.1.0-beta.5...HEAD
+[Unreleased]: https://github.com/polysites/polysite/compare/v0.1.0-beta.6...HEAD
+[0.1.0-beta.6]: https://github.com/polysites/polysite/compare/v0.1.0-beta.5...v0.1.0-beta.6
 [0.1.0-beta.5]: https://github.com/polysites/polysite/compare/v0.1.0-beta.4...v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/polysites/polysite/compare/v0.1.0-beta.3...v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/polysites/polysite/compare/v0.1.0-beta.2...v0.1.0-beta.3
