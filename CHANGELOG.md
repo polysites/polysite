@@ -20,7 +20,9 @@ it stood on that day, so the first entry below is written from the product's doc
 
 ### Upgrade notes
 
-- Already on 0.1.0-beta.5 or older with missing styling, or staying on it? Run the one command under "Upgrading" in the deploying guide.
+- Nothing extra to run: no new database changes since 0.1.0-beta.5, and missing styling comes back when the new web container starts.
+- Coming from 0.1.0-beta.4 or older? Read the upgrade notes of 0.1.0-beta.5 below too.
+- If you build your own images with the WordPress import plugin, update the plugins repository as well.
 
 ## [0.1.0-beta.5] - 2026-12-28
 
