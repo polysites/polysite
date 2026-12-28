@@ -250,7 +250,7 @@ takes a backup, runs the migrations, switches one service at a time behind healt
 checks and rolls back by itself if one fails:
 
 ```bash
-deploy/deploy.sh 0.1.0        # deploy/deploy.sh --rollback to go back
+deploy/deploy.sh 0.1.0-beta.6        # deploy/deploy.sh --rollback to go back
 ```
 
 See `docs/guide/releasing.md` and `docs/guide/deploying.md`. This is the reference path:

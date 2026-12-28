@@ -30,7 +30,7 @@ kubectl create namespace polysite
 kubectl -n polysite create secret generic polysite-secrets \
   --from-literal=PAYLOAD_SECRET="$(openssl rand -base64 48)" --from-literal=REVALIDATE_SECRET="$(openssl rand -base64 48)" \
   --from-literal=POLYSITE_SETUP_TOKEN="$(openssl rand -base64 32)" --from-literal=DATABASE_URL='postgres://user:pass@host:5432/polysite?sslmode=require'
-helm install polysite oci://ghcr.io/polysites/charts/polysite --version 0.1.0 -n polysite \
+helm install polysite oci://ghcr.io/polysites/charts/polysite --version 0.1.0-beta.6 -n polysite \
   --set domains.sites={www.example.org} --set domains.admin=admin.example.org \
   --set secrets.existingSecret=polysite-secrets --set ingress.className=nginx --set ingress.tls.clusterIssuer=letsencrypt-prod
 ```

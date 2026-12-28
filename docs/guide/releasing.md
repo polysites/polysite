@@ -10,7 +10,7 @@ attested images and a *draft* GitHub release, and **nothing reaches a server unt
   `vX.Y` and `latest`; a pre-release never does).
 - A deployment bundle (`docker-compose.prod.yml`, `Caddyfile`, `.env.example`, `deploy/deploy.sh`), the exact image digests, and an SBOM for each image.
 - Build provenance and SBOM attestations for the images and the bundle. Check an image before you run it:
-  `gh attestation verify oci://ghcr.io/polysites/polysite-cms:v0.1.0 --owner polysites`.
+  `gh attestation verify oci://ghcr.io/polysites/polysite-cms:v0.1.0-beta.6 --owner polysites`.
 
 ## Versions
 

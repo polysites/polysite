@@ -139,7 +139,7 @@ migrations, switches one service at a time and rolls back by itself if a health 
 fails:
 
 ```bash
-deploy/deploy.sh 0.1.0
+deploy/deploy.sh 0.1.0-beta.6
 ```
 
 See [Deploying](/guide/deploying) and [Releases and versions](/guide/releasing). The **Deploy**

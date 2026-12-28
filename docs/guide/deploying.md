@@ -77,8 +77,8 @@ New installs need nothing (Docker copies the ownership from the image).
 ```bash
 cd /opt/polysite
 cp .env.example .env          # then edit it as above
-sh deploy/deploy.sh 0.1.0 --dry-run     # pulls the images, checks everything, changes nothing
-sh deploy/deploy.sh 0.1.0
+sh deploy/deploy.sh 0.1.0-beta.6 --dry-run     # pulls the images, checks everything, changes nothing
+sh deploy/deploy.sh 0.1.0-beta.6
 ```
 
 On a machine with no Polysite containers the script treats this as the first deploy: no backup (nothing to back up), then the
