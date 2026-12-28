@@ -23,7 +23,7 @@ it doesn't do. The core's guides don't repeat them.
 | `i18n` | global | Several languages per site: addresses, switcher, `hreflang`. See [Languages](/guide/languages) |
 | `search` | per-site | Visitor search over a site's published pages and posts. See [Search](/guide/search) |
 | `share` | per-site | Share buttons for the page a visitor is on. See [Share buttons](/guide/share-buttons) |
-| `webhooks` | global | Signed JSON messages to other systems when pages, posts, forms or media change, with retries, a delivery log and replay. Super Admins only |
+| `webhooks` | global | Signed JSON messages to other systems when pages, posts, events, forms or media change, with retries, a delivery log and replay. Super Admins only |
 | `ai-assist` | global | Suggestions inside the admin: rewrite text, search title and description, alt text, translation, a draft page from a brief. Off until a Super Admin switches it on; nothing publishes |
 | `mcp` | global | Lets AI agents such as Claude work on the install over MCP: build pages and forms, upload images. A key acts as the person it belongs to, so that person's role decides what the agent can do |
 | `events` | per-site | Events with a free RSVP, a waiting list and optional paid tickets: a page per event, a capacity that is counted exactly, a calendar file, confirmation and reminder emails, an attendee list for staff. See [Events and tickets](/guide/events) |

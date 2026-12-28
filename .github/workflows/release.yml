@@ -213,7 +213,8 @@ jobs:
             POLYSITE_REVISION=${{ github.sha }}
           provenance: false
           sbom: false
-          cache-from: type=gha,scope=${{ matrix.image }}-amd64
+          # A release never reuses old layers: `apk upgrade` from a cached one would ship last month's system packages.
+          no-cache: true
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}-amd64
       - name: Vulnerability scan (fails on HIGH or CRITICAL, except what .trivyignore explains)
         if: matrix.platform.arch == 'amd64'
@@ -247,6 +248,8 @@ jobs:
           provenance: false
           sbom: false
           outputs: type=image,name=${{ env.NAME }},push-by-digest=true,name-canonical=true,push=${{ needs.prepare.outputs.dry_run == 'false' }}
+          # amd64 takes the layers that were just built and scanned; arm64 has no scan build before it, so it starts clean.
+          no-cache: ${{ matrix.platform.arch != 'amd64' }}
           cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.platform.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.platform.arch }}
       - name: Record this platform's digest

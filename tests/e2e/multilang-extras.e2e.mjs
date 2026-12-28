@@ -174,6 +174,21 @@ try {
     if (mtId) await api("DELETE", `/api/pages/${mtId}`, { token: admin });
   }
 
+  // The same helper on an event, when the events plugin is installed.
+  const ev = await api("POST", "/api/events", { token: admin, body: { title: "Machine event", slug: `${slug}-event`, site: SITE_ID, startsAt: "2030-05-01T18:00:00.000Z", summary: "Machine summary", _status: "published" } });
+  if (ev.status !== 404) {
+    const evId = ev.json?.doc?.id;
+    try {
+      const done = await api("POST", "/api/i18n/translate", { token: admin, body: { collection: "events", id: evId, to: "fr" } });
+      const draft = await api("GET", `/api/events/${evId}?locale=fr&fallback-locale=none&draft=true&depth=0`, { token: admin });
+      ok("an editor translates an event into French, as a draft", done.status === 200 && draft.json?.title === "[fr] Machine event" && draft.json?.summary === "[fr] Machine summary", `${ev.status} ${JSON.stringify(done.json)} ${draft.json?.title}`);
+      const blocked = await api("PATCH", `/api/events/${evId}`, { token: admin, body: { _status: "published" } });
+      ok("and it cannot be published until it is reviewed", blocked.status === 400 && JSON.stringify(blocked.json).includes("not been reviewed"), `${blocked.status}`);
+    } finally {
+      if (evId) await api("DELETE", `/api/events/${evId}`, { token: admin });
+    }
+  }
+
   // ---- L3: a page's address in each language
   const ts = Date.now();
   const frAddress = `a-propos-${ts}`;

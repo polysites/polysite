@@ -22,6 +22,9 @@ it stood on that day, so the first entry below is written from the product's doc
 ### Fixed
 
 - **Right-to-left languages.** Pages in Arabic, Hebrew and the other right-to-left languages now turn around fully: the core, the starter theme, the ten example themes and the plugins' pages use logical CSS, and directional arrows are mirrored.
+- **Events reach more tools.** Webhooks can report events (`event.created`, `event.published` and so on), and the AI writing box and the translation button now work on events as they do on posts. In the plugins repository; the webhooks plugin adds one migration.
+- **WordPress import, run twice.** Importing the same file again failed for a post with a picture. Fixed in the plugins repository.
+- **Security updates.** Payload 3.97.0, Next.js 16.5.3, Nuxt 4.7.1 and the packages under them, and the system packages in the images, now carry the fixes published since the last release. The browser bundle no longer includes interface components that no page uses.
 - **Publish and unpublish permission** is now checked against what a save really does, for REST, GraphQL and MCP alike. Upgrade if you rely on roles that may edit but not publish.
 - Live Preview and the page preview link now open the language being edited (they always opened the default language).
 

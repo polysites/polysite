@@ -59,11 +59,12 @@ check_plugin_migration() { # <slug> <file.js>
     echo "FAIL  $slug: $(basename "$file") alters tables it did not create:$bad"
     return 1
   fi
-  # Adding a value to an existing enum changes a type some other table owns, except Payload's job queue, which lists every task slug.
+  # Adding a value to an existing enum is fine for the plugin's own types; any other belongs to some other table, except Payload's job queue, which lists every task slug.
+  own_types=$(for m in "$(dirname "$file")"/*.js; do awk '/^export async function up/{p=1} /^export async function down/{p=0} p' "$m"; done | sed -n 's/.*CREATE TYPE "public"\."\([a-z0-9_]*\)".*/\1/p')
   badtypes=""
   for t in $(printf '%s\n' "$up" | sed -n 's/.*ALTER TYPE "public"\."\([a-z0-9_]*\)".*/\1/p' | sort -u); do
     ok=0
-    for c in $ALLOWED_ENUMS; do [ "$c" = "$t" ] && ok=1; done
+    for c in $own_types $ALLOWED_ENUMS; do [ "$c" = "$t" ] && ok=1; done
     [ "$ok" = 1 ] || badtypes="$badtypes $t"
   done
   if [ -n "$badtypes" ]; then

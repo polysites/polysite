@@ -59,6 +59,8 @@ RUN for i in 1 2 3; do npx payload generate:types; [ -s src/payload-types.ts ] &
 RUN npm run build
 
 FROM node:26-alpine AS run
+# The security fixes Alpine published after the Node base image was built.
+RUN apk upgrade --no-cache
 # No telemetry: Next.js collects anonymous usage data unless told not to, in a build or a dev server as much as at run time.
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
@@ -66,14 +68,10 @@ ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 # has the fixes that exist (stay on the 11 line: 12 is a new major). npm is still needed here: the start command and the deploy
 # script run `npx payload migrate`. What no npm release has fixed yet is listed in docs/ARCHITECTURE.md (Known Issue #69).
 RUN npm install -g npm@11 && npm cache clean --force
-# npm 11.21 still bundles brace-expansion 5.0.9 and undici 6.28.0 (CVE-2026-102276, -102278, -19534), whose patch releases exist.
-# The two are replaced by those releases (same major and minor line). Remove this block when an npm 11 release ships them (the
-# image scan shows it: docs/ARCHITECTURE.md, Known Issue #69).
-RUN set -e; cd /tmp; npm pack --silent brace-expansion@5.0.11 undici@6.28.1 >/dev/null; \
-    for p in brace-expansion undici; do \
-      d=/usr/local/lib/node_modules/npm/node_modules/$p; rm -rf "$d"; mkdir "$d"; tar -xzf $p-*.tgz -C "$d" --strip-components=1; \
-    done; \
-    rm -f /tmp/*.tgz; npm cache clean --force; npm --version
+# npm unpacks packages with `tar` and asks the questions of `npm init` with `promzard`. Both have open faults that no npm release has
+# fixed, and this image never installs a package, so both go. npx loads `tar` at start, so an empty module stands in for it:
+# `npx payload` and `npm run` work, `npm install` does not (add plugins at build time).
+RUN cd /usr/local/lib/node_modules/npm/node_modules && rm -rf tar promzard && mkdir tar && echo "module.exports = {};" > tar/index.js
 # themes/ is scanned at RUNTIME (payload.config.ts loading Sites.ts calls
 # discoverThemes() when the process boots, not just when `next build` runs),
 # via `path.resolve(process.cwd(), "../../themes")`. That only resolves to

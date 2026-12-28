@@ -110,6 +110,13 @@ export default defineNuxtConfig({
   // Theme block components are looked up by name at render time (see
   // utils/resolveBlock.ts), which only finds components registered globally.
   components: { global: true, dirs: ["~/components"] },
+  hooks: {
+    // That is for our own, the themes' and the plugins' components. `global` also reaches the ones modules add (every @nuxt/ui
+    // component), which would put them all in the build, including ones that need packages we do not install.
+    "components:extend": (components) => {
+      for (const c of components) if (c.filePath.includes("node_modules")) c.global = false;
+    },
+  },
 
   // Docker Desktop's bind mount (docker-compose.dev.yml) doesn't propagate
   // native filesystem events from the Windows host into the Linux

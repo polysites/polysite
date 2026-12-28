@@ -41,6 +41,8 @@ WORKDIR /repo/apps/web
 RUN npm run build
 
 FROM node:26-alpine AS run
+# The security fixes Alpine published after the Node base image was built.
+RUN apk upgrade --no-cache
 # No telemetry: Nuxt collects anonymous usage data unless told not to, in a build or a dev server as much as at run time.
 ENV NUXT_TELEMETRY_DISABLED=1
 WORKDIR /app

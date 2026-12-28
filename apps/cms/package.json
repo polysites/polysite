@@ -19,30 +19,32 @@
   },
   "dependencies": {
     "@opentelemetry/api": "^1.9.1",
-    "@payloadcms/db-postgres": "3.91.0",
-    "@payloadcms/next": "3.91.0",
-    "@payloadcms/plugin-form-builder": "3.91.0",
-    "@payloadcms/plugin-multi-tenant": "3.91.0",
-    "@payloadcms/plugin-search": "3.91.0",
-    "@payloadcms/plugin-seo": "3.91.0",
-    "@payloadcms/richtext-lexical": "3.91.0",
-    "@vercel/otel": "^2.1.3",
+    "@payloadcms/db-postgres": "3.97.0",
+    "@payloadcms/next": "3.97.0",
+    "@payloadcms/plugin-form-builder": "3.97.0",
+    "@payloadcms/plugin-multi-tenant": "3.97.0",
+    "@payloadcms/plugin-search": "3.97.0",
+    "@payloadcms/plugin-seo": "3.97.0",
+    "@payloadcms/richtext-lexical": "3.97.0",
+    "@vercel/otel": "^2.3.0",
     "graphql": "^16.8.1",
-    "next": "16.4.2",
-    "payload": "3.91.0",
+    "next": "16.5.3",
+    "payload": "3.97.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sharp": "0.35.5"
+    "sharp": "0.35.6"
   },
   "overrides": {
     "esbuild": "0.28.2",
-    "undici": "7.29.1"
+    "undici": "7.30.1",
+    "dompurify": "3.5.2",
+    "happy-dom": "21.0.4"
   },
   "devDependencies": {
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.4.2",
+    "eslint-config-next": "^16.5.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.11"
   }
