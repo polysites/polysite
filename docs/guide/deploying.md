@@ -91,10 +91,10 @@ sh deploy/deploy.sh 0.2.0 --dry-run     # optional: see the plan and the migrati
 sh deploy/deploy.sh 0.2.0 --url https://admin.example.org/api/health
 ```
 
-::: warning Upgrading to 0.1.0-beta.5
-Up to and including 0.1.0-beta.5, an upgraded site keeps the previous version's scripts and styles, so its pages load without styling. New
-installs are not affected, and later versions fix it by themselves. Right after upgrading **to** 0.1.0-beta.5, run this once (it only adds
-files; find the volume's name with `docker volume ls`):
+::: warning Go straight to 0.1.0-beta.6 or later
+Up to and including 0.1.0-beta.5, an upgraded site keeps the previous version's scripts and styles, so its pages load without styling.
+Upgrade to 0.1.0-beta.6 or later instead: it needs no extra step, and it repairs a site that already has the problem. Only if you must stay
+on 0.1.0-beta.5, run this once (it only adds files; find the volume's name with `docker volume ls`):
 
 ```bash
 docker run --rm -v <project>_static-content:/s ghcr.io/polysites/polysite-web:v0.1.0-beta.5 cp -R /app/.output/public/. /s/

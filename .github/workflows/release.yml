@@ -456,4 +456,4 @@ jobs:
           set -- "$TAG" --draft --verify-tag --title "Polysite $VERSION" --notes-file dist/RELEASE_NOTES.md
           if [ "$PRERELEASE" = true ]; then set -- "$@" --prerelease --latest=false; fi
           gh release create "$@" \
-            "dist/polysite-$VERSION-bundle.tar.gz" dist/IMAGES.txt dist/SHA256SUMS
+            "dist/polysite-$VERSION-bundle.tar.gz" dist/IMAGES.txt dist/SHA256SUMS dist/*.spdx.json
