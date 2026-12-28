@@ -13,11 +13,20 @@ it stood on that day, so the first entry below is written from the product's doc
 
 ## [Unreleased]
 
+## [0.1.0-beta.5] - 2026-12-28
+
 ### Added
 
 - **Translated page addresses.** A page can have its own address in each language (`/fr/a-propos`, `/ar/من-نحن`); the shared address keeps working and sends visitors on to it, and the switcher, search-engine links and sitemap use each language's own address.
 - **Language live / preview only** (languages plugin). A site can write and check a language before visitors can reach it; editors see it through a signed, temporary link.
 - **Machine-translation helper** (languages plugin, off by default). A Translate button saves a draft that must be reviewed before it can be published. The provider and its key are set in the server's environment (`POLYSITE_TRANSLATE_*`); only the text of the one page is sent.
+- **Petition forms.** Two settings per form, both off by default: one signature per email address, and a public count of signatures with a goal and a progress bar.
+- **Events and tickets guide**, for the events plugin in the plugins repository.
+
+### Changed
+
+- The web and CMS images run on Node 26 (they ran on Node 24).
+- `npm install` no longer works inside the running CMS image. Plugins are added when the image is built, as before.
 
 ### Fixed
 
@@ -30,7 +39,9 @@ it stood on that day, so the first entry below is written from the product's doc
 
 ### Upgrade notes
 
-- One core migration (`translated_addresses`) adds nullable columns for translated addresses and the index; it deletes nothing. Plugins' migrations are rebased onto it.
+- Three core migrations run when the new CMS starts: `petition_dedupe`, `translated_addresses` and `payload_3_91`. They add columns and indexes and delete nothing. Take a backup first, as before any upgrade.
+- If you build your own images with plugins, update the core and the plugins repository together: the plugins' migrations are rebased onto the new core ones.
+- Everyone on an earlier beta should upgrade, for the security updates above.
 
 ## [0.1.0-beta.4] - 2026-10-14
 
@@ -147,7 +158,8 @@ it stood on that day, so the first entry below is written from the product's doc
   cannot write to it. Once, before the first deploy of these images: `docker run --rm -v <project>_media-data:/m
   -v <project>_static-content:/s alpine chown -R 1000:1000 /m /s` (Known Issue 58).
 
-[Unreleased]: https://github.com/polysites/polysite/compare/v0.1.0-beta.4...HEAD
+[Unreleased]: https://github.com/polysites/polysite/compare/v0.1.0-beta.5...HEAD
+[0.1.0-beta.5]: https://github.com/polysites/polysite/compare/v0.1.0-beta.4...v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/polysites/polysite/compare/v0.1.0-beta.3...v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/polysites/polysite/compare/v0.1.0-beta.2...v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/polysites/polysite/compare/v0.1.0-beta.1...v0.1.0-beta.2
