@@ -87,12 +87,14 @@ usual deadline under PIPEDA. Check the rule that applies to you.
 
 1. **Create the request.** Choose the site, the type (access, erasure, withdraw consent,
    correction or other), and enter the email address they used.
-2. **Find.** *Find their information* searches that site's form submissions for the address and
-   tells you how many it found and in which forms.
-3. **Export.** *Download a copy* gives you a JSON file of their answers and the consent record.
+2. **Find.** *Find their information* searches that site's form submissions, and the records of plugins
+   that take part (event RSVPs and ticket orders), and tells you how many it found and where.
+3. **Export.** *Download a copy* gives you a JSON file of their answers, those records and the consent record.
    Read it, then send it to them by a secure route.
 4. **Erase.** For an erasure or withdraw-consent request, *Delete their information* deletes the
-   submissions. The request is marked completed, the email address is removed from it, and a
+   submissions and RSVPs, and takes the person's details off their ticket orders (the amounts stay for your accounts).
+   Before an event this also gives up their place, paid or not, so ask them first. If a payment is still being settled,
+   nothing is deleted and you are told which order to settle. The request is marked completed, the email address is removed from it, and a
    one-way fingerprint is kept as proof (see below).
 5. **Close it out** with a note of what you did. Don't paste their information into the note.
 
@@ -102,13 +104,16 @@ deliberate grant.
 
 ### What the search finds, and what it doesn't
 
-It matches **form submissions on that site that contain the email address**. It won't find:
+It matches **form submissions, event RSVPs and ticket orders on that site that contain the email address**, in capitals or not.
+It won't find:
 
 - something a person typed into a free-text box without their email beside it;
 - information held outside Polysite: email inboxes, spreadsheets, an exported list;
-- submissions on other sites (a request is per site, on purpose).
+- records of a plugin that is switched off or doesn't take part, such as the email plugin's log (deleted by itself after 90 days);
+- copies already sent to another system, such as a payment provider;
+- records on other sites (a request is per site, on purpose).
 
-For anything beyond form submissions, handle it by hand and record that in the request's notes.
+Handle those by hand and record that in the request's notes.
 
 ## Erasure and backups
 
@@ -119,8 +124,8 @@ back. Two things handle this:
   for 4 weeks and monthly ones for 6 months (see [Backups and restore](/guide/backups)). Shorten
   them if your policy promises faster. Encrypt backups, especially off-site copies.
 - **After any restore, re-apply the erasures.** Completed erasure requests keep a one-way
-  fingerprint of the email (never the address itself). This command deletes anyone who asked to
-  be erased since the backup was taken:
+  fingerprint of the email (never the address itself). This command erases again anyone who asked
+  to be erased since the backup was taken, on the site they asked:
 
   ```bash
   docker compose exec cms npx payload run scripts/reapplyErasures.ts
@@ -134,7 +139,7 @@ back. Two things handle this:
 | Identifying purposes | A purpose statement on each form | Write it clearly and keep it accurate |
 | Consent | An optional required checkbox, and a stored record of what was shown and agreed | Decide when consent must be explicit; word it well |
 | Limiting collection | Forms collect only the fields you define; extras are discarded | Ask only for what you need |
-| Limiting use, disclosure and retention | Per-form automatic deletion | Choose the periods; don't reuse data for new purposes without fresh consent |
+| Limiting use, disclosure and retention | Per-form automatic deletion, and periods for event RSVPs and ticket orders | Choose the periods; don't reuse data for new purposes without fresh consent |
 | Accuracy | Submissions are kept exactly as sent and can't be edited. To correct one, the person sends the form again and the old entry is erased through a privacy request | Respond to correction requests |
 | Safeguards | Per-site access, role-based permissions, signed spam checks, encryption of backups on request | Strong passwords, HTTPS, keeping the system patched, encrypting backups |
 | Openness | A policy link next to every form | Publish a clear policy |

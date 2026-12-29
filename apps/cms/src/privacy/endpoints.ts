@@ -2,16 +2,20 @@ import type { Endpoint, Payload, PayloadRequest } from "payload";
 
 import { hasCapability } from "../access/roles";
 import { buildExport, type StoredSubmission } from "./export";
+import { eraseBlockers, erasePersonalRecord, findPersonalRecords } from "./personalData";
 import { normalizeEmail, subjectHash } from "./subject";
 
 // The actions behind the buttons on a Privacy Request (components/PrivacyActions).
 //
-//   POST /api/privacy/requests/:id/find    how many submissions mention the email
+//   POST /api/privacy/requests/:id/find    how many records mention the email
 //   POST /api/privacy/requests/:id/export  a JSON copy of them, to send to the person
-//   POST /api/privacy/requests/:id/erase   delete them, and record that it was done
+//   POST /api/privacy/requests/:id/erase   erase them, and record that it was done
+//
+// They cover form submissions, and the records of any plugin that declares it holds
+// personal information (personalData.ts).
 //
 // A request belongs to one site, and these only ever look at that site's
-// submissions, so one site's team can't reach another's data. The person is
+// records, so one site's team can't reach another's data. The person is
 // matched by email address (stored lower-cased), so information a visitor typed
 // into a free-text box without their email beside it is not found; the guide
 // says so.
@@ -66,13 +70,17 @@ export const privacyFindEndpoint: Endpoint = {
     const auth = await authorize(req);
     if (auth instanceof Response) return auth;
     const matches = await submissionsFor(req.payload, auth.siteId, auth.email);
-    await req.payload.update({ collection: "privacy-requests", id: auth.doc.id, data: { recordsFound: matches.length }, overrideAccess: true });
+    const records = await findPersonalRecords(req.payload, auth.siteId, auth.email);
+    const count = matches.length + records.length;
+    await req.payload.update({ collection: "privacy-requests", id: auth.doc.id, data: { recordsFound: count }, overrideAccess: true });
     const byForm: Record<string, number> = {};
     for (const m of matches) {
       const title = m.form && typeof m.form === "object" ? (m.form.title ?? "Form") : "Form";
       byForm[title] = (byForm[title] ?? 0) + 1;
     }
-    return json({ count: matches.length, byForm });
+    const byType: Record<string, number> = {};
+    for (const { label } of records) byType[label] = (byType[label] ?? 0) + 1;
+    return json({ count, byForm, byType });
   },
 };
 
@@ -83,7 +91,8 @@ export const privacyExportEndpoint: Endpoint = {
     const auth = await authorize(req);
     if (auth instanceof Response) return auth;
     const matches = await submissionsFor(req.payload, auth.siteId, auth.email);
-    return json(buildExport(auth.email, matches), 200, { "Content-Disposition": `attachment; filename="personal-information-request-${auth.doc.id}.json"` });
+    const records = await findPersonalRecords(req.payload, auth.siteId, auth.email);
+    return json(buildExport(auth.email, matches, records), 200, { "Content-Disposition": `attachment; filename="personal-information-request-${auth.doc.id}.json"` });
   },
 };
 
@@ -98,6 +107,12 @@ export const privacyEraseEndpoint: Endpoint = {
     }
 
     const matches = await submissionsFor(req.payload, auth.siteId, auth.email);
+    const records = await findPersonalRecords(req.payload, auth.siteId, auth.email);
+    // All or nothing: a request is closed only when everything it covers is gone.
+    const blocked = eraseBlockers(records);
+    if (blocked.length > 0) return json({ message: `Nothing was deleted. ${blocked.join(" ")}` }, 409);
+
+    for (const record of records) await erasePersonalRecord(req.payload, record);
     for (const m of matches) {
       await req.payload.delete({ collection: "form-submissions", id: m.id, overrideAccess: true });
     }
@@ -109,13 +124,13 @@ export const privacyEraseEndpoint: Endpoint = {
       data: {
         status: "completed",
         completedAt: new Date().toISOString(),
-        recordsFound: matches.length,
+        recordsFound: matches.length + records.length,
         subjectHash: subjectHash(process.env.PAYLOAD_SECRET || "", auth.email),
         requesterEmail: null,
       },
       overrideAccess: true,
     });
-    req.payload.logger.info(`Privacy request ${auth.doc.id}: erased ${matches.length} submission(s) for site ${auth.siteId}`);
-    return json({ erased: matches.length });
+    req.payload.logger.info(`Privacy request ${auth.doc.id}: erased ${matches.length} submission(s) and ${records.length} other record(s) for site ${auth.siteId}`);
+    return json({ erased: matches.length + records.length });
   },
 };

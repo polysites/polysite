@@ -13,6 +13,14 @@ it stood on that day, so the first entry below is written from the product's doc
 
 ## [Unreleased]
 
+### Added
+
+- **Privacy requests cover events.** Finding, exporting and erasing one person now includes their event RSVPs and ticket orders (with the matching events plugin). Any plugin can take part by declaring which of its records hold personal information. An erased buyer's order keeps its amounts for the accounts.
+
+### Changed
+
+- `scripts/reapplyErasures.ts` also covers those records, and erases a person only on the site their request was for. Before, it deleted their form submissions on every site.
+
 ## [0.1.0-beta.6] - 2026-12-28
 
 ### Fixed

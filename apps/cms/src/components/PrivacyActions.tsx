@@ -14,7 +14,7 @@ export function PrivacyActions() {
   const router = useRouter();
   const modified = useFormModified();
   const [busy, setBusy] = useState<"" | "find" | "export" | "erase">("");
-  const [found, setFound] = useState<{ count: number; byForm: Record<string, number> } | null>(null);
+  const [found, setFound] = useState<{ count: number; byForm: Record<string, number>; byType: Record<string, number> } | null>(null);
 
   const { email, type, status } = useFormFields(([fields]) => ({
     email: fields.requesterEmail?.value as string | undefined,
@@ -47,7 +47,7 @@ export function PrivacyActions() {
         setFound(await res.json());
       } else {
         const body = await res.json();
-        toast.success(`Deleted ${body.erased} submission(s).`);
+        toast.success(`Erased their information from ${body.erased} record(s).`);
         setFound(null);
         router.refresh();
       }
@@ -59,7 +59,7 @@ export function PrivacyActions() {
   function erase() {
     const n = found?.count;
     const sure = window.confirm(
-      `Delete ${n != null ? `the ${n} submission(s)` : "every submission"} for ${email} from this site? This can't be undone, and the email address is removed from this request afterwards.`,
+      `Delete ${n != null ? `what the ${n} record(s) hold` : "everything held"} about ${email} on this site? This can't be undone, and the email address is removed from this request afterwards.`,
     );
     if (sure) void call("erase");
   }
@@ -94,14 +94,14 @@ export function PrivacyActions() {
       {found ? (
         <p style={{ margin: "0.75rem 0 0" }}>
           {found.count === 0
-            ? "No form submissions contain that email address."
-            : `${found.count} submission(s) found: ${Object.entries(found.byForm)
+            ? "Nothing on this site contains that email address."
+            : `${found.count} record(s) found: ${[...Object.entries(found.byForm), ...Object.entries(found.byType)]
                 .map(([form, n]) => `${form} (${n})`)
                 .join(", ")}.`}
         </p>
       ) : null}
       <p style={{ margin: "0.75rem 0 0", opacity: 0.8, fontSize: "0.85rem" }}>
-        Matches form submissions on this site by email address. Information a person typed into a free-text box without their email beside it,
+        Matches form submissions on this site, and records kept by plugins that support it (event RSVPs and ticket orders, for example), by email address. Information a person typed into a free-text box without their email beside it,
         and information held outside Polysite (inboxes, spreadsheets), has to be handled by hand.
       </p>
     </div>

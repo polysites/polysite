@@ -1,6 +1,7 @@
 import type { CollectionConfig, Config, Field, Payload, PayloadRequest } from "payload";
 import { trace } from "@opentelemetry/api";
 
+import type { PersonalDataDeclaration } from "../privacy/personalData";
 import { canManageSiteSettings, hasCapability, isSuperAdmin, userSiteIds } from "../access/roles";
 import { createSession } from "../auth/createSession";
 import { localizeNamed } from "../i18n/localize";
@@ -42,6 +43,8 @@ export interface PolysiteCollectionMeta {
   routable?: RoutableDeclaration;
   /** SVG path data (24 x 24 grid, stroked) for the collection's admin sidebar icon. Without it the nav uses a generic one. */
   icon?: { paths: string[] };
+  /** Present when the collection holds personal information: how privacy requests find, export and erase it. */
+  personalData?: PersonalDataDeclaration;
 }
 
 export function metaOf(collection: { custom?: unknown } | undefined): PolysiteCollectionMeta | undefined {

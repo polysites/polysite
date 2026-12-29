@@ -55,6 +55,7 @@ describe("buildExport", () => {
         },
         { id: 2, form: 7, submissionData: [{ field: "email", value: "a@example.org" }], consent: null },
       ],
+      [],
       new Date("2026-03-01T00:00:00.000Z"),
     );
     expect(out.generatedAt).toBe("2026-03-01T00:00:00.000Z");

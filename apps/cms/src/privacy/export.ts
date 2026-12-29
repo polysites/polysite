@@ -1,3 +1,5 @@
+import type { PersonalRecord } from "./personalData";
+
 // What a person receives when they ask to see the information held about them.
 
 export interface StoredSubmission {
@@ -8,12 +10,12 @@ export interface StoredSubmission {
   consent?: { given?: boolean | null; statement?: string | null; at?: string | null } | null;
 }
 
-export function buildExport(subject: string, submissions: StoredSubmission[], now = new Date()) {
+export function buildExport(subject: string, submissions: StoredSubmission[], records: PersonalRecord[] = [], now = new Date()) {
   return {
     generatedAt: now.toISOString(),
     subject,
     scope:
-      "Form submissions held by this site's CMS that contain this email address. Information held elsewhere (email inboxes, other systems) is not included.",
+      "Form submissions and other records held by this site's CMS that contain this email address. Information held elsewhere (email inboxes, other systems) is not included.",
     records: submissions.map((s) => ({
       submittedAt: s.createdAt ?? null,
       form: s.form && typeof s.form === "object" ? (s.form.title ?? null) : null,
@@ -21,5 +23,7 @@ export function buildExport(subject: string, submissions: StoredSubmission[], no
       // What the visitor was shown when they submitted, and whether they ticked a consent box.
       consent: { explicit: Boolean(s.consent?.given), statement: s.consent?.statement ?? null, at: s.consent?.at ?? null },
     })),
+    // Kept by plugins: event RSVPs, for example.
+    otherRecords: records.map(({ label, declaration, doc }) => ({ type: label, ...declaration.toExport(doc) })),
   };
 }

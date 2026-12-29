@@ -87,7 +87,7 @@ export const PrivacyRequests: CollectionConfig = {
       ],
     },
     { name: "completedAt", type: "date", admin: { readOnly: true, date: { pickerAppearance: "dayAndTime" } } },
-    { name: "recordsFound", type: "number", admin: { readOnly: true, description: "How many form submissions matched the email when last searched." } },
+    { name: "recordsFound", type: "number", admin: { readOnly: true, description: "How many records matched the email when last searched." } },
     {
       name: "subjectHash",
       type: "text",

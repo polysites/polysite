@@ -31,7 +31,9 @@ Which provider takes the money is set under **Event settings** (**Payment provid
 - On an event's screen: the numbers, a link to its RSVPs, a spreadsheet download, and **Count again** if the numbers ever look wrong.
 - **Content → RSVPs:** move someone between the waiting list and confirmed, add someone, or cancel.
 - RSVPs hold names and email addresses, so they are **deleted a number of days after the event** (180 by default, per site).
+- **Ticket orders** hold the buyer's name, email address and phone number, and keep them **until you say otherwise**. Set **Keep buyers' details on ticket orders for (days)** in the event settings to have them removed that long after the event; the order and its amounts stay. Check how long you must keep them for refunds and tax receipts first.
+- A [privacy request](/guide/privacy#when-someone-asks-about-their-information) finds, exports and erases one person's RSVPs and orders.
 
 ## What it doesn't do
 
-Recurring events, door check-in or QR codes, refunds from inside Polysite, and mixing free RSVPs with paid tickets on one event. The privacy-request register doesn't cover RSVPs yet: to erase someone, delete their RSVP by hand.
+Recurring events, door check-in or QR codes, refunds from inside Polysite, and mixing free RSVPs with paid tickets on one event.
