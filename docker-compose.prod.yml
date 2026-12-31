@@ -52,6 +52,8 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - static-content:/srv/static:ro
+      # Uploaded images, sent without asking the CMS.
+      - media-data:/srv/media:ro
       - caddy-data:/data
       - caddy-config:/config
     env_file: .env

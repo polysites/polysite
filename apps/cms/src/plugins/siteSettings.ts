@@ -1,5 +1,4 @@
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionAfterReadHook, CollectionConfig, Config } from "payload";
-import { trace } from "@opentelemetry/api";
+import type { CollectionAfterReadHook, CollectionConfig, Config } from "payload";
 
 // Per-site settings for a plugin, kept in the plugin's OWN collection instead of as fields on Sites (which would add
 // columns to a core table). A plugin declares the collection on itself, in Payload's `custom` slot:
@@ -11,7 +10,7 @@ import { trace } from "@opentelemetry/api";
 //  - the row's `publicFields` are attached to every site the API returns, as `site.extensions.<key>`, so the public
 //    site reads them with the request it already makes. Nothing else in the row ever leaves the admin, so a secret
 //    in a settings row cannot reach the public site by accident;
-//  - a change to the row refreshes the public site's cache, as a change to the site itself does.
+//  - a change to the row refreshes the public site, as a change to the site itself does (publicSite/refresh.ts).
 //
 // The core knows no plugin by name: the config is the registry, as for content-type plugins (contentTypes.ts).
 
@@ -46,22 +45,9 @@ export function pickPublic(row: Record<string, unknown>, fields: string[]): Reco
   return out;
 }
 
-// The public site keeps what it rendered until something is published, so a change of settings would otherwise wait for
-// the next page edit. The same call the pages make (collections/Pages.ts); a failure is not worth failing a save over.
-async function refreshPublicSite(): Promise<void> {
-  const url = process.env.NUXT_REVALIDATE_URL;
-  if (!url) return;
-  try {
-    await fetch(url, { method: "POST", headers: { "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" } });
-  } catch (err) {
-    console.error("Failed to trigger frontend revalidation", err);
-    trace.getActiveSpan()?.recordException(err as Error);
-  }
-}
-
 /**
- * Applied after every other plugin (the config is complete by then). Adds the `extensions` read to Sites and the cache
- * refresh to each settings collection. Adds no field and no table.
+ * Applied after every other plugin (the config is complete by then). Adds the `extensions` read to Sites. Adds no
+ * field and no table.
  */
 export function siteSettingsPlugin(config: Config): Config {
   const declared = siteSettingsCollections(config as never);
@@ -94,24 +80,9 @@ export function siteSettingsPlugin(config: Config): Config {
     return { ...doc, extensions };
   };
 
-  const refresh: CollectionAfterChangeHook & CollectionAfterDeleteHook = async () => {
-    await refreshPublicSite();
-  };
-
-  const settingsSlugs = new Set(declared.map((d) => d.slug));
   const collections = (config.collections ?? []).map((collection: CollectionConfig) => {
     if (collection.slug === "sites") {
       return { ...collection, hooks: { ...collection.hooks, afterRead: [...(collection.hooks?.afterRead ?? []), attach] } };
-    }
-    if (settingsSlugs.has(collection.slug)) {
-      return {
-        ...collection,
-        hooks: {
-          ...collection.hooks,
-          afterChange: [...(collection.hooks?.afterChange ?? []), refresh],
-          afterDelete: [...(collection.hooks?.afterDelete ?? []), refresh],
-        },
-      };
     }
     return collection;
   });

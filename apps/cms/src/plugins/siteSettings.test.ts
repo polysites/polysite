@@ -58,10 +58,4 @@ describe("siteSettingsPlugin", () => {
     expect(((await hook({ doc: { id: 1 }, req: { payload: { find: broken } } } as never)) as { extensions: object }).extensions).toEqual({});
     quiet.mockRestore();
   });
-
-  it("refreshes the public site when a settings row changes or goes", () => {
-    const out = siteSettingsPlugin(config).collections!.find((c) => c.slug === "search-settings")!;
-    expect(out.hooks?.afterChange?.length).toBe(1);
-    expect(out.hooks?.afterDelete?.length).toBe(1);
-  });
 });

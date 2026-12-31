@@ -249,15 +249,12 @@ export default defineNuxtConfig({
   // step (a real build failure this caused, not a hypothetical one — the
   // build tried to prerender "/" with no CMS to call and failed with a 404).
   // Every content page, "/" included, renders on first request instead and
-  // is cached per the routeRules below.
+  // is then saved (server/plugins/savedPages.ts).
 
   routeRules: {
-    // Static/informational and news pages: cache indefinitely (isr: true),
-    // invalidated on demand by the /api/revalidate webhook handler when an
-    // editor publishes a change in Payload. This is the concrete mechanism
-    // behind "publishing triggers a background cache revalidation" in the
-    // the requirements — Nuxt/Nitro doesn't have Next.js-style ISR as a turnkey default,
-    // so this route rule + the webhook handler together are what implement it.
+    // On a plain Node server this keeps nothing by itself. It is what makes Nuxt write each page's data to a separate
+    // `_payload.json`, which a click inside the site loads. Finished pages are saved, and cleared when something is
+    // published, by server/plugins/savedPages.ts.
     "/**": { isr: true },
   },
 });

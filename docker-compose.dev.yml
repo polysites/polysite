@@ -12,6 +12,10 @@
 # Run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 
 services:
+  caddy:
+    volumes:
+      - ./apps/cms/media:/srv/media:ro
+
   cms:
     build:
       target: dev

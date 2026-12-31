@@ -19,7 +19,14 @@ it stood on that day, so the first entry below is written from the product's doc
 
 ### Changed
 
+- **Finished pages, scripts and uploaded pictures are sent by Caddy from disk.** A page is built on its first visit, saved, and built again after something on that site is published. Before, every view was built from the database, whatever the documentation said. Saved pages keep loading while the CMS or the web service is down. The per-address request cap counts only pages the web service builds.
+- Changes to menus, site settings, themes, redirects, pictures, news categories, and deleted pages show at once.
 - `scripts/reapplyErasures.ts` also covers those records, and erases a person only on the site their request was for. Before, it deleted their form submissions on every site.
+
+### Upgrade notes
+
+- Take the new `Caddyfile` and Compose file together with the new images: Caddy now also mounts the `media-data` volume. With the old files the site works as before, without the speed.
+- `NUXT_REVALIDATE_URL` and the matching secrets must be set (they are in `.env.example`), or no page is saved.
 
 ## [0.1.0-beta.6] - 2026-12-28
 

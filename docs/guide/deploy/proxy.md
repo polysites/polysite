@@ -17,6 +17,8 @@ API headers are `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-orig
 `Strict-Transport-Security: max-age=31536000; includeSubDomains`. Admin headers add `X-Frame-Options: DENY` and
 `Content-Security-Policy: frame-ancestors 'none'`. There is no websocket: the admin and Live Preview do not use one.
 The web app serves its own scripts, styles and fonts, so unlike Caddy the other proxies need no shared static volume.
+The `Caddyfile` also sends saved pages and uploaded pictures from disk; with these proxies the app builds each page and the CMS
+sends each picture, which works the same but takes more of the server.
 
 ## What the proxy must also get right
 

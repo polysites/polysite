@@ -7,8 +7,8 @@
 //    redirect).
 //
 // A plugin route that finds nothing falls through to the page lookup, so a redirect an editor made from an old
-// plugin address still works. Cached per the isr route rule in nuxt.config.ts and invalidated by /api/revalidate
-// when something is published.
+// plugin address still works. Saved after the first visit and cleared when something is published
+// (server/plugins/savedPages.ts).
 import { useLivePreview } from "@payloadcms/live-preview-vue";
 import type { PayloadPage } from "../types/payload";
 import { resolveContent } from "../utils/contentRoutes";

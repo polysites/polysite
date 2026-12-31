@@ -42,25 +42,99 @@
 # domain below) still wins over the wildcard. A wildcard can't get an
 # automatic HTTPS certificate, so production names its real domains instead.
 {$SITE_SCHEME:http}://{$SITE_DOMAIN:localhost} {
-	# The web service's built public files (scripts, styles, fonts, icons) are
-	# shared into this volume and served directly by Caddy, so they never reach
-	# the Nuxt container. Pages are NOT files: Nuxt renders them on request and
-	# caches the result until the next publish (apps/web/nuxt.config.ts
-	# routeRules). file_server only handles requests that match a real file on
-	# disk (pass_thru); everything else (pages, API calls) falls through to the
-	# Nuxt/Nitro server.
-	root * /srv/static
-	file_server {
-		pass_thru
+	# What this block sends by itself, from disk, without asking the website app or the CMS. Whatever has no file here goes on to
+	# them, so a page nobody has opened yet, a search or a form still works. Each part is a `handle`: only the first that fits runs.
+
+	# Scripts, styles and fonts of the build (a volume shared with the web service).
+	@built {
+		method GET HEAD
+		not path */ /_pages/*
+		file {
+			root /srv/static
+			try_files {path}
+		}
+	}
+	handle @built {
+		import api_headers
+		# Their names change with their content, except for the note that says which build is the newest.
+		@named path /_nuxt/*
+		header @named Cache-Control "public, max-age=31536000, immutable"
+		header /_nuxt/builds/latest.json Cache-Control "no-cache"
+		header /_nuxt/* X-Robots-Tag noindex
+		root * /srv/static
+		file_server
 	}
 
-	# Uploaded files are immutable (Payload gives a re-upload a new filename),
-	# but it sends no Cache-Control, so browsers re-download every image on every
-	# page view. Public sites only -- the admin domain below stays uncached.
-	handle /api/media/file/* {
+	# Finished pages. The web service saves each page after its first visit and removes it when something is published
+	# (apps/web/server/utils/savedPages.ts, which names the files). `templates` puts a new security code and the page's own
+	# headers in on every view; the two marks are the ones that file writes, so text an editor types is never run.
+	# A link with a question mark goes to the web service, unless all it carries is a campaign tag, which no page shows.
+	@saved {
+		method GET
+		vars_regexp {query} `^((utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|msclkid|mc_cid|mc_eid)=[^&]*(&|$))*$`
+		file {
+			root /srv/static/_pages
+			try_files /{host}{path}.html
+		}
+	}
+	handle @saved {
+		# The file is not what is sent, so a part of it, or "unchanged since", would be wrong.
+		request_header -Range
+		request_header -If-*
+		header -Server
+		root * /srv/static/_pages
+		rewrite * {file_match.relative}
+		templates {
+			between "[[polysite:" ":polysite]]"
+		}
+		file_server
+	}
+
+	# The data a click inside the site loads, saved with the page.
+	@savedData {
+		method GET HEAD
+		path */_payload.json
+		vars_regexp {query} `^(_b=[A-Za-z0-9_-]*)?$`
+		file {
+			root /srv/static/_pages
+			try_files /{host}{path}
+		}
+	}
+	handle @savedData {
 		import api_headers
-		reverse_proxy cms:3001 {
-			header_down Cache-Control "public, max-age=86400"
+		header X-Robots-Tag noindex
+		header Cache-Control "no-cache"
+		root * /srv/static/_pages
+		rewrite * {file_match.relative}
+		file_server
+	}
+
+	# Uploaded files, from the CMS's own folder. They are immutable (Payload gives a re-upload a new filename), but the CMS
+	# sends no Cache-Control, so browsers re-download every image on every page view. Public sites only -- the admin domain
+	# below stays uncached. Kinds of file not listed here, and any that is missing, are the CMS's to answer.
+	handle_path /api/media/file/* {
+		import api_headers
+		@upload {
+			method GET HEAD
+			path_regexp (?i)^/[^/]+\.(avif|gif|ico|jpe?g|png|svg|webp|mp4|webm|mp3|ogg|wav|pdf)$
+			file {
+				root /srv/media
+				try_files {path}
+			}
+		}
+		handle @upload {
+			header Cache-Control "public, max-age=86400"
+			# An SVG can hold scripts. The same rule the CMS sends with one.
+			@svg path_regexp (?i)\.svg$
+			header @svg Content-Security-Policy "script-src 'none'; frame-src 'none'; object-src 'none'"
+			root * /srv/media
+			file_server
+		}
+		handle {
+			rewrite * /api/media/file{uri}
+			reverse_proxy cms:3001 {
+				header_down Cache-Control "public, max-age=86400"
+			}
 		}
 	}
 

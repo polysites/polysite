@@ -34,6 +34,7 @@ import { DEFAULT_LANGUAGE, payloadLocales } from "./i18n/catalog";
 import { languagesFor, rememberPayload, skipsLanguage, translatedLanguages } from "./i18n/registry";
 import { addressIn } from "./i18n/translatedSlug";
 import { startJobRunner } from "./jobs/runner";
+import { publicSiteRefreshPlugin, startPublicSiteRefresh } from "./publicSite/refresh";
 import { backfillVersions } from "./workflow/backfill";
 import { startRetentionPurge } from "./privacy/retention";
 import { MAX_SEARCH_TEXT } from "./search/extractText";
@@ -173,6 +174,8 @@ export default buildConfig({
     startRetentionPurge(payload);
     // Scheduled publish and unpublish (jobs/runner.ts).
     startJobRunner(payload);
+    // Tells the public site which saved pages are out of date (publicSite/refresh.ts).
+    startPublicSiteRefresh(payload);
     // Index rows from before body text was searchable get their text, in the background (search/searchText.ts).
     void backfillSearchText(payload, payload.config.localization ? payload.config.localization.localeCodes : []).then(
       (n) => n > 0 && payload.logger.info(`Search index: added body text to ${n} entries.`),
@@ -642,7 +645,8 @@ export default buildConfig({
     // plugins above it already set up.
     ...otherPlugins.map((p) => (config: Config) => p.apply(config, kit)),
     // Last: the config is complete, so every plugin's settings collection is visible. Adds the `extensions` read to
-    // Sites and the cache refresh to each settings collection; no field, no table.
+    // Sites, and the message to the public site to everything visitors can see; no field, no table.
     siteSettingsPlugin,
+    publicSiteRefreshPlugin,
   ],
 });

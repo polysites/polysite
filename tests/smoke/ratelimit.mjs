@@ -42,7 +42,8 @@ const early = [];
 const worker = async () => {
   while (firstLimited === null && sent < LIMIT * 2 + 100) {
     const n = ++sent;
-    const res = await get("/about");
+    // A page the proxy has saved never reaches the app, so it isn't counted; one with an unknown "?" is always built.
+    const res = await get(`/about?visit=${n}`);
     if (res.status === 429) {
       if (firstLimited === null) firstLimited = { n, res };
     } else if (n <= 200) {

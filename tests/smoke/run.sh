@@ -76,6 +76,16 @@ if MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" -v "$SMOKE_
       exit 1
     fi
   done
+
+  # Pages and pictures are sent by the proxy from disk, so they must also load with the CMS, and then the web service, stopped.
+  echo "== saved pages check"
+  saved_pages() { MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" -v "$SMOKE_DIR:/smoke:ro" -e BASE=http://caddy:8080 node:22 node /smoke/saved-pages.mjs "$@"; }
+  saved_pages || { echo "The saved pages check FAILED."; compose logs --tail 60 cms web || true; exit 1; }
+  for svc in cms web; do
+    compose stop "$svc" >/dev/null 2>&1
+    echo "with $svc stopped:"
+    saved_pages outage || { echo "The saved pages check FAILED with $svc stopped."; exit 1; }
+  done
 else
   echo "Smoke test FAILED. Recent logs:"
   compose logs --tail 60 cms web || true

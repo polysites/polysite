@@ -9,7 +9,7 @@ import { normalizeTranslatedSlug, translatedRedirectFrom, translatedSlugProblem 
 import { uniquePerSite } from "../utils/uniquePerSite";
 import { reviewFields } from "../workflow/fields";
 import { liveBefore, publishAware, publishRules } from "../workflow/hooks";
-import { changesLiveSite, isDraftRequest, slugToRedirectFrom } from "../workflow/rules";
+import { isDraftRequest, slugToRedirectFrom } from "../workflow/rules";
 import { Hero } from "../blocks/Hero";
 import { TextBlockConfig } from "../blocks/TextBlock";
 import { FaqAccordion } from "../blocks/FaqAccordion";
@@ -303,35 +303,13 @@ const pagesBase: CollectionConfig = {
     // Records the live version and enforces publish / unpublish permission (workflow/hooks.ts).
     beforeChange: [publishRules("pages", "pages")],
     afterChange: [
-      async ({ req }) => {
-        // Only the live version matters to visitors, so saving a draft never refreshes the public site.
-        if (!changesLiveSite({ isDraftSave: isDraftRequest(req.query) })) return;
-
-        const url = process.env.NUXT_REVALIDATE_URL;
-        if (!url) return;
-
-        try {
-          await fetch(url, {
-            method: "POST",
-            headers: { "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
-          });
-        } catch (err) {
-          // Non-fatal: the page save still succeeds even if the cache purge
-          // fails, and the isr route rule's own TTL will catch up eventually.
-          // recordException is a no-op when OTel isn't enabled (no active
-          // span) -- see instrumentation.ts -- so this is safe either way.
-          console.error("Failed to trigger frontend revalidation", err);
-          trace.getActiveSpan()?.recordException(err as Error);
-        }
-      },
       // Renaming a published page's slug would otherwise silently 404 its
       // old URL (usePayloadPage has no fallback once a page lookup misses).
       // Auto-creates/updates a Redirects doc from the OLD slug to this page
       // so that can never happen by accident. Find-then-update (not a bare
       // create) so renaming the same page twice doesn't pile up duplicate
-      // redirect rows pointing at the same target. Non-fatal on error, same
-      // reasoning as the revalidation hook above -- a redirect failing to
-      // auto-create must never block the page save itself.
+      // redirect rows pointing at the same target. Non-fatal on error: a
+      // redirect failing to auto-create must never block the page save itself.
       async ({ doc, operation, req }) => {
         if (operation !== "update") return;
         // The address that needs a redirect is the old LIVE one, and only when this save changes what is live: a draft with

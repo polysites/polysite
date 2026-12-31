@@ -55,7 +55,7 @@ The local compose files publish a few ports on your machine. Move any that is ta
 | --- | --- | --- |
 | `NUXT_PUBLIC_API_BASE` | `/api` | The API path the browser calls; Caddy proxies it to the CMS |
 | `NUXT_API_BASE_INTERNAL` | `http://cms:3001/api` | Where the server-side render reaches the CMS directly |
-| `NUXT_REVALIDATE_URL` | `http://web:3000/api/revalidate` | The address the CMS calls after a publish to clear the page cache |
+| `NUXT_REVALIDATE_URL` | `http://web:3000/api/revalidate` | The address the CMS calls when something changes, so saved pages are cleared. Left empty, no page is saved and each view is built again |
 | `NUXT_CMS_ORIGIN` | from `CMS_SCHEME` + `CMS_DOMAIN` | The admin's origin, which the public site's `Content-Security-Policy: frame-ancestors` allows so Live Preview can show a page inside the admin. Read when the web container **starts**, so a published image works on any domain without a rebuild. Without it (and without `NUXT_PUBLIC_CMS_SERVER_URL` or `CMS_DOMAIN`) only the site itself may frame its pages |
 | `NUXT_PUBLIC_CMS_SERVER_URL` | from `CMS_SCHEME` + `CMS_DOMAIN` (the compose files set it) | The admin's address as the browser sees it; Live Preview checks messages from the admin against it. Also read at run time |
 | `REDIS_URL` | `redis://redis:6379` | Not read by anything yet; Redis is provisioned for the planned form-intake queue |

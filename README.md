@@ -39,7 +39,7 @@ Polysite runs a whole network of public websites — news, informational pages,
 campaign and petition sites — from **one editorial back end**. Editors work in
 a familiar admin UI and never touch code; each site gets its own domain, theme
 and branding; and the public pages stay fast because the front end is
-static-first: a page is rendered once, kept in a cache, and rendered again only when an
+static-first: a page is rendered once, saved, and rendered again only when an
 editor publishes a change.
 
 It is built for teams that today maintain a separate install per site and want
@@ -180,11 +180,11 @@ flowchart LR
 
 - **Nuxt** renders every public site. Which theme and branding a request gets
   is runtime data (`Site.theme`), not a build-time choice. A rendered page is
-  cached and rendered again only after an editor publishes.
+  saved for Caddy to send, and rendered again only after an editor publishes.
 - **Payload** is the editorial cockpit and the API. Multi-tenancy, RBAC, the
   page builder, media, SEO and forms all live here.
-- **Caddy** terminates TLS and routes by hostname. It serves Nuxt's built assets
-  (scripts, styles, fonts) directly from a shared volume, sends the security
+- **Caddy** terminates TLS and routes by hostname. It sends saved pages,
+  uploaded files and Nuxt's built assets straight from disk, sends the security
   headers and caps request sizes for the CMS, and proxies everything else.
 - **PostgreSQL** (Cloud SQL in production) is the single source of truth.
 

@@ -1,14 +1,8 @@
-// Webhook target for Payload: call this on every page publish/update so the
-// public site reflects the change quickly instead of waiting out the isr
-// cache's normal lifetime.
-//
-// This clears Nitro's whole route cache rather than just the one changed
-// path. Nuxt/Nitro doesn't expose a stable, version-independent API for
-// purging a single cached route by path the way Next.js's on-demand ISR
-// does — clearing the full cache is the honest, simple mechanism for now.
-// For a low-traffic multisite CMS this is cheap (pages just re-render on
-// next request); revisit if per-path purging becomes worth the added
-// complexity once traffic grows.
+// The CMS calls this when something visitors can see has changed (apps/cms/src/publicSite/refresh.ts). The body names the sites,
+// `{ "hosts": ["example.org"] }`; without it every site is cleared. An empty list clears nothing: it is how the CMS shows, every
+// half minute, that it is connected, and until the first message no page is saved.
+import { savedPages } from "../utils/savedPages";
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const providedSecret = getHeader(event, "x-revalidate-secret");
@@ -17,7 +11,13 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
   }
 
-  await useStorage("cache").clear();
+  const body = await readBody<{ hosts?: unknown } | undefined>(event).catch(() => undefined);
+  const hosts = Array.isArray(body?.hosts) ? body.hosts.map((h) => String(h).toLowerCase().split(":")[0]) : undefined;
+  savedPages.linked = true;
+  if (hosts?.length === 0) return { revalidated: false };
 
+  savedPages.clear(hosts);
+  // Small answers modules keep for a few minutes, such as the sitemap's list.
+  await useStorage("cache").clear();
   return { revalidated: true };
 });

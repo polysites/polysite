@@ -63,7 +63,13 @@ information, with a deadline tracker, all per site. Designed around PIPEDA. See
 ### Media
 
 Uploads are resized and converted to WebP on the way in. Uploaded files are
-served with a cache header so repeat visits don't re-download them.
+sent straight from disk, with a cache header so repeat visits don't re-download them.
+
+### Speed
+
+A page is built on its first visit and saved. After that the web server sends the saved page by
+itself, until an editor publishes a change to that site. Saved pages keep loading while the
+editorial back end is restarted or down.
 
 ### Forms
 
