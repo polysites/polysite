@@ -26,7 +26,7 @@ notifications have unit tests only. The security review's fixes have a regressio
 
 ## Not built yet
 
-- Redis-buffered petition intake. Redis is provisioned but not yet wired in.
+- Redis-buffered petition intake. Redis serves what visitors look at (forms, counts, places left); submissions go straight to the database.
 - A multi-step approval workflow. A draft can be marked *ready for review*, but nothing makes
   anyone's approval required before it is published beyond the publish permission.
 - The layout of a page differing between languages.

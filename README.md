@@ -282,7 +282,7 @@ scripts, not yet by the full plugin run.
 
 Not built yet:
 
-- Redis-buffered petition intake (Redis is provisioned but not wired in);
+- Redis-buffered petition intake (Redis serves forms and counts; submissions go straight to the database);
 - a multi-step approval workflow (a draft can be marked *ready for review*, but nothing
   enforces an approver).
 

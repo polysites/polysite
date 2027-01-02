@@ -33,6 +33,7 @@
     "@takumi-rs/core": "^2.22.1",
     "@vee-validate/nuxt": "4.15.1",
     "@vueuse/nuxt": "15.1.0",
+    "ioredis": "^5.11.1",
     "nuxt": "^4.7.1",
     "nuxt-security": "2.7.0",
     "vue": "^3.4.0",

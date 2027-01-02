@@ -86,7 +86,7 @@ it, and think about how long you keep what you collect.
 Two settings on a form (under **Petition**) turn an ordinary form into a petition. Both are off by default, so a contact form behaves as before.
 
 - **One signature per person.** With this set to *By email address*, someone who signs twice with the same address (capital letters and spaces don't matter) sees the normal thank-you message but is stored once and counted once. Nobody can use the form to find out whether a given person has signed. The form needs an email field. What is kept is a one-way hash of the address, scoped to this form (the address is already in the submission, so no second copy exists), and it is deleted with the submission. Two people submitting at the same instant can't both be stored: the database refuses the second.
-- **Show the signature count publicly.** The site shows how many people have signed and, if you set a **Goal**, a progress bar toward it. **Starting number** is added to the count, for signatures collected before this form or elsewhere. The number is cached for ten seconds, so a page that thousands of people open at once costs the database one count every few seconds.
+- **Show the signature count publicly.** The site shows how many people have signed and, if you set a **Goal**, a progress bar toward it. **Starting number** is added to the count, for signatures collected before this form or elsewhere. The number is up to date within about a second of a signature, and a page that thousands of people open at once costs the database at most one count a second.
 
 The count is the number of stored submissions plus the starting number. Submissions removed by a retention setting or a privacy request lower it; use the starting number if that matters.
 

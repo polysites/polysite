@@ -57,7 +57,7 @@ describe("telling the public site", () => {
     expect(sent).toEqual([]);
     await payload.db.commitTransaction("t1");
     expect(order).toEqual(["commit", "send"]);
-    expect(sent).toEqual([{ hosts: ["site2.test", "old.test"] }]);
+    expect(sent).toEqual([{ hosts: ["site2.test", "old.test"], live: [] }]);
   });
   it("says nothing about a draft, a new picture, or a save that was undone", async () => {
     await save("pages", { doc: { site: 2 }, req: { query: { draft: "true" } } });
@@ -69,15 +69,32 @@ describe("telling the public site", () => {
   });
   it("covers a deleted page", async () => {
     await hooksOf("pages").afterDelete![0]({ doc: { site: 3 }, req: { payload, query: {} } } as never);
-    expect(sent).toEqual([{ hosts: ["site3.test"] }]);
+    expect(sent).toEqual([{ hosts: ["site3.test"], live: [] }]);
   });
   it("keeps what the public site did not hear and sends it with the next message", async () => {
     ok = false;
     await save("pages", { doc: { site: 4 } });
     ok = true;
     await sendChanges();
-    expect(sent).toEqual([{ hosts: ["site4.test"] }]);
+    expect(sent).toEqual([{ hosts: ["site4.test"], live: [] }]);
     await sendChanges();
-    expect(sent[1]).toEqual({ hosts: [] });
+    expect(sent[1]).toEqual({ hosts: [], live: [] });
+  });
+  it("reports sign-ups by path once they are stored, clears no page for them, and sends a rush as one message a second", async () => {
+    vi.useFakeTimers({ now: Date.now() + 60_000 });
+    const sign = (form: number, transaction: string) => save("form-submissions", { doc: { form }, operation: "create" }, transaction);
+    await sign(12, "s1");
+    await vi.advanceTimersByTimeAsync(50);
+    expect(sent).toEqual([]);
+    await payload.db.commitTransaction("s1");
+    await vi.advanceTimersByTimeAsync(50);
+    expect(sent).toEqual([{ hosts: [], live: ["form-intake/12/count"] }]);
+    for (let i = 0; i < 40; i++) {
+      await sign(12 + (i % 2), `r${i}`);
+      await payload.db.commitTransaction(`r${i}`);
+    }
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(sent.slice(1)).toEqual([{ hosts: [], live: ["form-intake/12/count", "form-intake/13/count"] }]);
+    vi.useRealTimers();
   });
 });

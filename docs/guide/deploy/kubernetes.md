@@ -18,7 +18,7 @@ A ready-to-copy deployment repository (values, secret script, Argo CD, Flux and 
 | `Ingress` | Every site host and the admin host to the edge proxy, TLS from cert-manager (`cert-manager.io/cluster-issuer`) or your own Secret |
 | `PersistentVolumeClaim` media | Uploads (`helm.sh/resource-policy: keep`: `helm uninstall` leaves your files) |
 | `ConfigMap`, `Secret` | Settings, and a Secret you made (`secrets.existingSecret`, recommended) or one built from values (tests only) |
-| Optional | `StatefulSet` PostgreSQL (demo), Redis (unused by the app yet), backup `CronJob`, `NetworkPolicy` set, `PodDisruptionBudget`, `HorizontalPodAutoscaler` |
+| Optional | `StatefulSet` PostgreSQL (demo), Redis (the web app keeps forms, counts and places left in it when `REDIS_URL` is set), backup `CronJob`, `NetworkPolicy` set, `PodDisruptionBudget`, `HorizontalPodAutoscaler` |
 
 ## Install
 

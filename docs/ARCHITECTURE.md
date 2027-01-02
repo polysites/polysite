@@ -35,7 +35,7 @@ Cloudflare  (DNS; TLS proxy optional)
 |    +- reads/writes db                         |
 |                                                        |
 |  db      :5432  (Postgres -- dev only)       |
-|  redis   :6379  (AOF -- not yet wired)       |
+|  redis   :6379  (live details, see below)    |
 |  backup  (nightly database + media dump)     |
 +------------------------------------------------------+
 
@@ -124,7 +124,7 @@ Six services in local dev (`docker-compose.yml`, project name `polysite`, so con
 | `web` | Nuxt (public site) |
 | `cms` | Payload CMS (admin + API) |
 | `db` | PostgreSQL (local dev only) |
-| `redis` | Redis, AOF-persisted (not yet wired to app logic — see Not Yet Built) |
+| `redis` | Redis, AOF-persisted. Holds copies of live details for `web` (see Live details); nothing that can't be asked for again |
 | `backup` | Nightly database + media backup, weekly test restore (`backup`, Known Issue #44) |
 
 A seventh, `restore`, sits behind the `restore` profile and runs only on purpose (`docker compose --profile restore run --rm restore latest --yes`).
@@ -197,6 +197,23 @@ web removes that site's saved pages; the next visit builds each one again and sa
 - **What clears a site:** any change to a collection visitors can see. The core's own are listed in `refresh.ts`; a plugin's collection counts when it declares a role module or public site settings, unless it holds personal data. Drafts do not count.
 - **Nothing is saved until the CMS has been heard from**, so an install without `NUXT_REVALIDATE_URL` works as before instead of showing old pages. `web` also starts with an empty folder.
 - **Uploaded files** of the usual kinds come from the CMS's own folder, mounted read-only in Caddy at `/srv/media`. Anything missing there is the CMS's to answer.
+
+### Live details
+
+What changes without a page changing, or belongs to one visitor, is asked for after the page has loaded: a form's fields, a petition's count, the places left at an event.
+
+```
+Browser --GET /_live/event-intake/7--> caddy --> web --> redis
+                                                  |  (only when nothing current is held)
+                                                  v
+                                                 cms --> db
+```
+
+- **`web` answers, from Redis** (`apps/web/server/utils/liveDetails.ts`). However many people look, the CMS is asked once, and again after a change or when the time the CMS gave is up (a form: a day; a count or an event: a minute). Submissions still go to the CMS (`/api/form-intake`, `/api/event-intake`), which decides in the database, so a held number can never sell a place twice.
+- **An endpoint offers itself** with `custom.polysite.live = { seconds, tokenKey?, puzzleKey? }` (`apps/cms/src/publicSite/live.ts`), a plugin's too. `/_live` gives nothing else of the API.
+- **Changes are reported by path** (`form-intake/12/count`), once stored, with `liveChanged` in `refresh.ts` (plugins: `kit.liveChanged`), at most one message a second. A change that clears a site's pages also outdates its live details.
+- **Each visitor's own parts are made by `web`:** the spam token and the ALTCHA puzzle. The CMS hands over the two signing keys, only to a request that carries the revalidate secret; they are derived from `PAYLOAD_SECRET` and open nothing else. The CMS still checks both.
+- **When something is missing:** without Redis (or `REDIS_URL`) each question goes to the CMS, one at a time per form; with the CMS down the last known answer is shown for up to a day; after Redis has been away, everything held is asked for again. Redis holds nothing that is not in the database, and no personal details.
 
 ## Application Layer: Nuxt (`apps/web`)
 
@@ -452,10 +469,11 @@ Kept here as a record, since each was a real, reproduced failure rather than a h
 81. **An upgraded site lost its scripts and styles.** `.output/public` is a named volume (`static-content`) shared with Caddy, and Docker fills a volume from the image only when the volume is new. After an image upgrade the pages named the new build's files while the volume still held the old ones: every script and style was missing (reproduced with the published 0.1.0-beta.4 and 0.1.0-beta.5 images: 23 of 23). The image now keeps a second copy (`built-public`), and the container copies it into the volume at start when `_nuxt/builds/latest.json` differs. Nothing is deleted, so open tabs and a rollback still find their files; the volume grows by one build per upgrade. `tests/smoke/run.sh` checks it (`assets.mjs`) by emptying the volume and restarting. Fresh-install tests could never see it: test upgrades through the proxy, not against the web container.
 82. **Privacy requests only knew form submissions.** Event RSVPs and ticket orders were neither found nor erased. A plugin now declares it on its own collection, `custom.polysite.personalData = { emailField, toExport, eraseBlocked?, erase? }`, and `privacy/personalData.ts` does the rest for find, export and erase; `privacy/reapply.ts` does it after a restore. Traps: plugins may store an address as it was typed, so the search uses `like` (which ignores capitals but also matches longer addresses) and then compares exactly; an order whose payment is not settled blocks the whole erasure (409, nothing deleted), because the buyer's details are the only way to match the money to a person; deleting an RSVP frees a place, so the events plugin no longer promotes the waiting list of an event that is over; and re-applying used to ignore which site a request was for.
 83. **Pages were never cached, and Caddy never served a file.** The documents said both. `isr: true` only does something on hosts that implement it; on the Node server every view was built again from the database, and with the CMS stopped the site was down. In the `Caddyfile`, `file_server` stood outside the `handle` blocks, and Caddy runs a catch-all `handle` first, so scripts and styles came from `web` too. Both were found by stopping one container at a time, which `tests/smoke/saved-pages.mjs` now does. Measured on a development machine, 20 visitors at once on the demo home page: 53 pages a second built by the app, about 9,200 sent from disk. Traps: a Payload `afterChange` hook runs **before** the commit, so a page built in between shows the old content and would be saved with it (the message now waits for the commit); a Host header with an odd port ends up in the page's own links, so only configured ports are saved; and the per-address request cap (`docs/guide/security.md`) counts only what reaches `web`.
+84. **A minute-old number is only right if a late answer can't bring it back.** Three traps in keeping live details (see "Live details"): an answer asked for before a sign-up and stored after it would show the old number until it ran out, so an answer is stored with the versions that were current before asking, and a change replaces the version instead of deleting the answer; a page that asks for the new number in the same instant as its own sign-up is answered comes too early, because the report travels separately, so it asks a second and a half later; and Nuxt, on the first click after a page has loaded, looks once more at the page being left after dropping its data, which made every bilingual site ask `/api/site-urls` once per visit (`usePageTranslations` in the i18n plugin keeps that data). Measured on a development machine, 50 visitors at once on one event: 37,409 answers in 20 seconds, one question to the CMS; the same form answered by the CMS itself, 167 a second, by the website 1,706.
 
 ## Not Yet Built (by design, per the Rollout Plan)
 
-- Petition/form intake through the Redis buffer (Redis is provisioned but not wired into app logic).
+- Petition/form intake through a Redis queue (Redis serves live details, not submissions).
 - A multi-step content approval workflow: drafts, version history, scheduled publishing and a *ready for review* marker exist (Known Issue #61), but nothing enforces an approver. (Single sign-on is the auth plugin; visitor-facing search is the optional `search` plugin: titles, addresses and body text, Known Issue #68.)
 - `enabledModules` is data a content-type plugin's routes honour (the posts routes), but Pages, Media and Forms are not independently routable, so nothing gates them per site yet.
 

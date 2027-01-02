@@ -9,6 +9,9 @@ import { changesLiveSite, isDraftRequest } from "../workflow/rules";
 //    with the old content and stay;
 //  - until it has been heard. What could not be delivered is kept and sent again, with a message every half minute in any case, which
 //    also tells the public site that it is connected (it saves nothing before that).
+//
+// Numbers that change with every sign-up (how many signed, places left) clear no page. They are reported by the path the website asks
+// them at (./live), at most once a second however many people sign up.
 
 const CORE = ["sites", "pages", "media", "redirects", "forms"];
 
@@ -24,11 +27,13 @@ export function shownOnSite(collection: { slug: string; custom?: unknown }): boo
 interface Changed {
   all: boolean;
   hosts: Set<string>;
+  live: Set<string>;
 }
-const nothing = (): Changed => ({ all: false, hosts: new Set() });
+const nothing = (): Changed => ({ all: false, hosts: new Set(), live: new Set() });
 const add = (to: Changed, from: Changed) => {
   to.all ||= from.all;
   for (const host of from.hosts) to.hosts.add(host);
+  for (const path of from.live) to.live.add(path);
 };
 
 let unsent = nothing();
@@ -45,7 +50,7 @@ export async function sendChanges(): Promise<boolean> {
     const res = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
-      body: JSON.stringify(batch.all ? {} : { hosts: [...batch.hosts] }),
+      body: JSON.stringify(batch.all ? {} : { hosts: [...batch.hosts], live: [...batch.live] }),
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) throw new Error(`it answered ${res.status}`);
@@ -58,6 +63,21 @@ export async function sendChanges(): Promise<boolean> {
     failing = true;
     return false;
   }
+}
+
+const LIVE_EVERY_MS = 1_000;
+let lastLive = 0;
+let liveTimer: NodeJS.Timeout | undefined;
+
+/** Reports that the answer at this path (`form-intake/12/count`) is out of date. Call it once the change is stored. */
+export function liveChanged(path: string): void {
+  if (!process.env.NUXT_REVALIDATE_URL) return;
+  unsent.live.add(path);
+  liveTimer ??= setTimeout(() => {
+    liveTimer = undefined;
+    lastLive = Date.now();
+    void sendChanges();
+  }, Math.max(0, lastLive + LIVE_EVERY_MS - Date.now())).unref();
 }
 
 async function domainOf(site: unknown, req: PayloadRequest): Promise<string | null> {
@@ -78,20 +98,43 @@ async function noteChange(slug: string, docs: unknown[], req: PayloadRequest): P
     if (domain) changed.hosts.add(domain);
     else changed.all = true; // not tied to one site, or its site can't be read: every site
   }
+  await sendWhenStored(changed, req);
+}
+
+async function sendNow(changed: Changed): Promise<void> {
+  for (const path of changed.live) liveChanged(path);
+  if (!changed.all && changed.hosts.size === 0) return;
+  add(unsent, { ...changed, live: new Set() });
+  await sendChanges();
+}
+
+async function sendWhenStored(changed: Changed, req: PayloadRequest): Promise<void> {
   const transaction = await req.transactionID;
-  if (transaction == null) {
-    add(unsent, changed);
-    await sendChanges();
-    return;
-  }
+  if (transaction == null) return sendNow(changed);
   const waiting = uncommitted.get(String(transaction)) ?? nothing();
   add(waiting, changed);
   uncommitted.set(String(transaction), waiting);
 }
 
+function countSignatures(collection: CollectionConfig): CollectionConfig {
+  const note = async (doc: { form?: unknown }, req: PayloadRequest) => {
+    const form = doc.form && typeof doc.form === "object" ? (doc.form as { id?: unknown }).id : doc.form;
+    if (form != null) await sendWhenStored({ ...nothing(), live: new Set([`form-intake/${form}/count`]) }, req);
+  };
+  const afterChange: CollectionAfterChangeHook = async ({ doc, operation, req }) => {
+    if (operation === "create") await note(doc, req);
+  };
+  const afterDelete: CollectionAfterDeleteHook = async ({ doc, req }) => note(doc, req);
+  return {
+    ...collection,
+    hooks: { ...collection.hooks, afterChange: [...(collection.hooks?.afterChange ?? []), afterChange], afterDelete: [...(collection.hooks?.afterDelete ?? []), afterDelete] },
+  };
+}
+
 /** Applied after every other plugin, so their collections are included. Adds no field and no table. */
 export function publicSiteRefreshPlugin(config: Config): Config {
   const watch = (collection: CollectionConfig): CollectionConfig => {
+    if (collection.slug === "form-submissions") return countSignatures(collection);
     if (!shownOnSite(collection)) return collection;
     const { slug } = collection;
     const afterChange: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req }) => {
@@ -126,8 +169,7 @@ export function startPublicSiteRefresh(payload: Payload, everyMs = 30_000): void
     const changed = uncommitted.get(key);
     if (!changed) return;
     uncommitted.delete(key);
-    add(unsent, changed);
-    await sendChanges();
+    await sendNow(changed);
   };
   db.rollbackTransaction = async (id) => {
     uncommitted.delete(String(await id));

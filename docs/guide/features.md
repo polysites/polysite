@@ -69,7 +69,8 @@ sent straight from disk, with a cache header so repeat visits don't re-download 
 
 A page is built on its first visit and saved. After that the web server sends the saved page by
 itself, until an editor publishes a change to that site. Saved pages keep loading while the
-editorial back end is restarted or down.
+editorial back end is restarted or down. Forms, signature counts and the places left at an event are
+kept ready in the same way and updated within about a second of a sign-up.
 
 ### Forms
 

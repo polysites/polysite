@@ -20,6 +20,7 @@ it stood on that day, so the first entry below is written from the product's doc
 ### Changed
 
 - **Finished pages, scripts and uploaded pictures are sent by Caddy from disk.** A page is built on its first visit, saved, and built again after something on that site is published. Before, every view was built from the database, whatever the documentation said. Saved pages keep loading while the CMS or the web service is down. The per-address request cap counts only pages the web service builds.
+- **Looking at a form, a petition's count or the places left at an event no longer reaches the CMS.** The web app answers from Redis and hears of a change within about a second; before, each visitor cost a request, and counts were up to ten seconds old. They keep showing while the CMS is down. Works behind any proxy, without a change to its configuration. The core and the events plugin must be updated together.
 - Changes to menus, site settings, themes, redirects, pictures, news categories, and deleted pages show at once.
 - `scripts/reapplyErasures.ts` also covers those records, and erases a person only on the site their request was for. Before, it deleted their form submissions on every site.
 
@@ -27,6 +28,8 @@ it stood on that day, so the first entry below is written from the product's doc
 
 - Take the new `Caddyfile` and Compose file together with the new images: Caddy now also mounts the `media-data` volume. With the old files the site works as before, without the speed.
 - `NUXT_REVALIDATE_URL` and the matching secrets must be set (they are in `.env.example`), or no page is saved.
+- `REDIS_URL` (also in `.env.example`) is now used by the web service. Without it everything works, with more work for the CMS.
+- A form that is open in someone's browser during the update asks them to send it once more.
 
 ## [0.1.0-beta.6] - 2026-12-28
 

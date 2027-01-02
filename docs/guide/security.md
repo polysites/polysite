@@ -57,7 +57,8 @@ Unlocking a locked account is a Super Admin action.
 The public site (the Nuxt app) counts the pages it builds for each address and answers **429 Too Many Requests** past a cap, with a
 `Retry-After` header and a short plain page. Saved pages, which Caddy sends without asking the app,
 static files (`/_nuxt`, images, fonts, icons), the health check and the CMS's publish
-webhook are not counted, and the form-intake and search limits (enforced by the CMS) are separate and unchanged.
+webhook are not counted, and the form-intake and search limits (enforced by the CMS) are separate and unchanged. What a page asks for
+after it has loaded (`/_live/`: a form, a count, the places left) has a count of its own with the same cap.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

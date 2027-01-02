@@ -77,6 +77,11 @@ if MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" -v "$SMOKE_
     fi
   done
 
+  # Forms and counts come from what the website keeps in Redis, so they must also show with the CMS stopped (below).
+  echo "== live details check"
+  live_details() { MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" -v "$SMOKE_DIR:/smoke:ro" -e BASE=http://caddy:8080 node:22 node /smoke/live-details.mjs "$@"; }
+  live_details || { echo "The live details check FAILED."; compose logs --tail 60 cms web || true; exit 1; }
+
   # Pages and pictures are sent by the proxy from disk, so they must also load with the CMS, and then the web service, stopped.
   echo "== saved pages check"
   saved_pages() { MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" -v "$SMOKE_DIR:/smoke:ro" -e BASE=http://caddy:8080 node:22 node /smoke/saved-pages.mjs "$@"; }
@@ -85,6 +90,7 @@ if MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" -v "$SMOKE_
     compose stop "$svc" >/dev/null 2>&1
     echo "with $svc stopped:"
     saved_pages outage || { echo "The saved pages check FAILED with $svc stopped."; exit 1; }
+    [ "$svc" = web ] || live_details outage || { echo "The live details check FAILED with $svc stopped."; exit 1; }
   done
 else
   echo "Smoke test FAILED. Recent logs:"

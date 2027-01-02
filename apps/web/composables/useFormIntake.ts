@@ -59,7 +59,7 @@ export interface SignatureCount {
   goal: number | null;
 }
 
-/** How often a page that is already open asks again. The server caches the number for 10 seconds, so this costs the database almost nothing. */
+/** How often a page that is already open asks again. The website keeps the number (server/utils/liveDetails.ts), so this costs the database almost nothing. */
 const SIGNATURE_REFRESH_MS = 30_000;
 
 type FormRef = number | string | { id?: number | string } | null | undefined;
@@ -89,7 +89,7 @@ export function useFormIntake(formProp: () => FormRef) {
 
   async function loadSignatures(id: string | number) {
     try {
-      signatures.value = await $fetch<SignatureCount>(`${api}/form-intake/${id}/count`);
+      signatures.value = await $fetch<SignatureCount>(`/_live/form-intake/${id}/count`);
     } catch {
       // Keep the last number: a count that fails to refresh is better than an error on the page.
     }
@@ -125,7 +125,7 @@ export function useFormIntake(formProp: () => FormRef) {
     const id = formIdOf(formProp());
     if (!id) return;
     try {
-      const def = await $fetch<IntakeDefinition>(`${api}/form-intake/${id}`);
+      const def = await $fetch<IntakeDefinition>(`/_live/form-intake/${id}`);
       for (const f of def.fields) {
         if (!f.name) continue;
         // Hidden fields are filled in by the page the form is on, every time the form loads.
@@ -180,7 +180,8 @@ export function useFormIntake(formProp: () => FormRef) {
       }
       confirmationHtml.value = res.message || "";
       done.value = true;
-      if (def.signatures) void loadSignatures(def.id);
+      // The CMS reports a new signature within a second.
+      if (def.signatures) setTimeout(() => void loadSignatures(def.id), 1_500);
     } catch (err) {
       const data = (err as { data?: { message?: string; errors?: Record<string, string> } }).data;
       errors.value = data?.errors ?? {};

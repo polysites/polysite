@@ -5,6 +5,7 @@ import type { PersonalDataDeclaration } from "../privacy/personalData";
 import { canManageSiteSettings, hasCapability, isSuperAdmin, userSiteIds } from "../access/roles";
 import { createSession } from "../auth/createSession";
 import { localizeNamed } from "../i18n/localize";
+import { liveChanged } from "../publicSite/refresh";
 import { reviewFields } from "../workflow/fields";
 import { liveBefore, publishAware, publishRules } from "../workflow/hooks";
 import { changesLiveSite, isDraftRequest, slugToRedirectFrom } from "../workflow/rules";
@@ -109,6 +110,8 @@ export interface PluginKit {
     changesLiveSite: typeof changesLiveSite;
     slugToRedirectFrom: typeof slugToRedirectFrom;
   };
+  /** Tells the website that what it keeps of a public answer (`event-intake/7`) is out of date (apps/cms/src/publicSite/live.ts). */
+  liveChanged: typeof liveChanged;
   /** Records an error on the current trace when tracing is on; a no-op otherwise. */
   recordException: (err: unknown) => void;
 }
@@ -124,6 +127,7 @@ export function buildKit(): PluginKit {
     createSession,
     i18n: { localizeNamed },
     workflow: { publishRules, publishAware, liveBefore, reviewFields, isDraftRequest, changesLiveSite, slugToRedirectFrom },
+    liveChanged,
     recordException: (err) => trace.getActiveSpan()?.recordException(err as Error),
   };
 }

@@ -34,6 +34,7 @@ import { DEFAULT_LANGUAGE, payloadLocales } from "./i18n/catalog";
 import { languagesFor, rememberPayload, skipsLanguage, translatedLanguages } from "./i18n/registry";
 import { addressIn } from "./i18n/translatedSlug";
 import { startJobRunner } from "./jobs/runner";
+import { liveEndpointsPlugin } from "./publicSite/live";
 import { publicSiteRefreshPlugin, startPublicSiteRefresh } from "./publicSite/refresh";
 import { backfillVersions } from "./workflow/backfill";
 import { startRetentionPurge } from "./privacy/retention";
@@ -648,5 +649,6 @@ export default buildConfig({
     // Sites, and the message to the public site to everything visitors can see; no field, no table.
     siteSettingsPlugin,
     publicSiteRefreshPlugin,
+    liveEndpointsPlugin,
   ],
 });

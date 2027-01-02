@@ -243,6 +243,9 @@ request for it on any other host answers `404 Form not found.`
 
 #### `GET /api/form-intake/:id`: the form
 
+The site's own pages ask `/_live/form-intake/:id` (and `/_live/form-intake/:id/count`) instead: the same answer from the web app, which
+keeps it in Redis. Use that address for anything many visitors load.
+
 The form's fields, privacy wording and a signed token. The email settings are never included.
 
 ```bash

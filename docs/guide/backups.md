@@ -176,7 +176,7 @@ database on another version, set this to its major version.
 
 ## What is not backed up
 
-- **Redis.** It holds a queue that isn't used for anything important yet.
+- **Redis.** It holds copies of public details, such as the places left at an event, which are asked for again when missing.
 - **Caddy's certificates.** They are reissued automatically.
 - **Your `.env` file and `PAYLOAD_SECRET`.** Keep these yourself, as above.
 - **Themes and plugins.** They live in their own git repositories.

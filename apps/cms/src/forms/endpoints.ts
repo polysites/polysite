@@ -1,4 +1,5 @@
 import { convertLexicalToHTMLAsync } from "@payloadcms/richtext-lexical/html-async";
+import { createHmac } from "node:crypto";
 import type { Endpoint, PayloadRequest } from "payload";
 
 import { computeExpiry } from "../privacy/retention";
@@ -90,9 +91,15 @@ function secret(): string {
   return process.env.PAYLOAD_SECRET || "";
 }
 
+// The website signs these two for its visitors (publicSite/live.ts), so each has a key of its own that opens nothing else.
+const keyFor = (use: string) => createHmac("sha256", secret()).update(`form-intake.${use}`).digest("base64url");
+const tokenKey = () => keyFor("token");
+const puzzleKey = () => keyFor("puzzle");
+
 export const formDefinitionEndpoint: Endpoint = {
   path: "/form-intake/:id",
   method: "get",
+  custom: { polysite: { live: { seconds: 24 * 60 * 60, tokenKey, puzzleKey } } },
   handler: async (req) => {
     const form = await loadForm(req);
     if (!form) return json({ message: "Form not found." }, 404);
@@ -138,8 +145,8 @@ export const formDefinitionEndpoint: Endpoint = {
       honeypot: HONEYPOT_FIELD,
       // Present only when the form's owner switched the public count on (the count itself is at /form-intake/:id/count).
       signatures: form.petition?.showCount ? { goal: publicCount(0, 0, form.petition.goal).goal } : null,
-      token: issueToken(secret(), form.id),
-      captcha: publicCaptcha(captcha, secret(), form.id),
+      token: issueToken(tokenKey(), form.id),
+      captcha: publicCaptcha(captcha, puzzleKey(), form.id),
     });
   },
 };
@@ -168,14 +175,14 @@ export const formSubmitEndpoint: Endpoint = {
     // A filled honeypot is a bot. Answer as if it worked so it learns nothing.
     if (typeof body[HONEYPOT_FIELD] === "string" && body[HONEYPOT_FIELD]) return json({ ok: true, confirmationType: "message", message: "" });
 
-    const token = checkToken(secret(), form.id, body.token);
+    const token = checkToken(tokenKey(), form.id, body.token);
     if (token === "too-fast") return json({ message: "Please take a moment and try again." }, 429);
     if (token !== "ok") return json({ message: "This form has expired. Reload the page and try again." }, 400);
 
     // The form's optional bot check (its Protection setting), before anything is read or stored.
     const captcha = captchaSettings(form);
     if (isMisconfigured(captcha)) return json({ message: "This form isn't available right now." }, 503);
-    const outcome = await checkCaptcha(captcha, secret(), form.id, body.captcha);
+    const outcome = await checkCaptcha(captcha, puzzleKey(), form.id, body.captcha);
     if (!outcome.ok) return json({ message: outcome.message, captcha: true }, outcome.status);
 
     const result = validateSubmission(form.fields, body.data);
@@ -231,14 +238,15 @@ const countLimiter = new RateLimiter([{ windowMs: 60_000, max: 120 }]);
 export const formCountEndpoint: Endpoint = {
   path: "/form-intake/:id/count",
   method: "get",
+  custom: { polysite: { live: { seconds: 60 } } },
   handler: async (req) => {
-    if (!countLimiter.allow(clientAddress(req.headers))) return json({ message: "Too many requests." }, 429);
+    if (!req.context.forWebsite && !countLimiter.allow(clientAddress(req.headers))) return json({ message: "Too many requests." }, 429);
 
     const form = await loadForm(req);
     if (!form || !form.petition?.showCount) return json({ message: "Not found." }, 404);
 
     const cacheKey = String(form.id);
-    let body = countCache.get(cacheKey);
+    let body = req.context.forWebsite ? undefined : countCache.get(cacheKey);
     if (!body) {
       const { totalDocs } = await req.payload.count({ collection: "form-submissions", where: { form: { equals: form.id } }, overrideAccess: true });
       body = publicCount(totalDocs, form.petition.countOffset, form.petition.goal);
